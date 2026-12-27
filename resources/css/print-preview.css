@@ -1,0 +1,93 @@
+.print-preview-controls[hidden] {
+    display: none;
+}
+
+@media screen {
+    html {
+        scrollbar-gutter: stable;
+    }
+
+    .print-preview-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 0 12px 12px;
+        font-size: 13px;
+    }
+
+    .print-preview-controls button {
+        min-width: 40px;
+        min-height: 40px;
+        padding: 6px 10px;
+        border: 1px solid #94a3b8;
+        border-radius: 6px;
+        background: #fff;
+        color: #0f172a;
+        font: inherit;
+    }
+
+    .print-preview-controls button[aria-pressed="true"] {
+        border-color: #1e293b;
+        background: #1e293b;
+        color: #fff;
+    }
+
+    .print-preview-controls button:not(:disabled) {
+        cursor: pointer;
+    }
+
+    .print-preview-controls button:disabled {
+        opacity: .5;
+    }
+
+    .print-preview-controls output {
+        min-width: 4ch;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .print-preview-viewport {
+        box-sizing: border-box;
+        width: 100%;
+        padding-inline: 12px;
+        overflow-x: auto;
+    }
+
+    .print-preview-viewport:focus-visible,
+    .print-preview-controls button:focus-visible {
+        outline: 2px solid #2563eb;
+        outline-offset: -2px;
+    }
+
+    .print-preview-paper {
+        width: var(--preview-paper-width);
+        margin-inline: auto;
+        zoom: var(--preview-zoom, 1);
+    }
+}
+
+@media screen and (max-width: 767.98px) {
+    .screen-toolbar,
+    .screen-toolbar .date-filter-form {
+        flex-wrap: wrap;
+    }
+
+    .screen-toolbar {
+        gap: 8px;
+        overflow-wrap: anywhere;
+    }
+}
+
+@media print {
+    .print-preview-controls {
+        display: none !important;
+    }
+
+    .print-preview,
+    .print-preview-viewport,
+    .print-preview-paper {
+        display: contents;
+    }
+}
