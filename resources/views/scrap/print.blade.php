@@ -334,12 +334,12 @@
         </div>
         <div class="stat-item">
             <div class="stat-title">Rate / KG</div>
-            <div class="stat-val">{{ (float) $scrapTransaction->rate_per_kg > 0 ? 'Rs. ' . number_format((float) $scrapTransaction->rate_per_kg, 2) : '—' }}</div>
+            <div class="stat-val">Rs. {{ rtrim(rtrim(number_format($scrapTransaction->rate_per_kg, 2), '0'), '.') }}</div>
         </div>
         <div class="stat-item">
             <div class="stat-title">Total Amount</div>
             <div class="stat-val" style="color: {{ $isPurchase ? '#059669' : '#0f172a' }};">
-                {{ (float) $scrapTransaction->total_amount > 0 ? 'Rs. ' . number_format((float) $scrapTransaction->total_amount, 0) : '—' }}
+                Rs. {{ number_format($scrapTransaction->total_amount, 0) }}
             </div>
         </div>
     </div>

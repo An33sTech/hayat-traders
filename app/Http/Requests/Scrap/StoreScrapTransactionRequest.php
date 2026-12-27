@@ -30,7 +30,7 @@ class StoreScrapTransactionRequest extends FormRequest
             'scrapper_id' => ['nullable', 'integer', Rule::exists('scrappers', 'id')->whereNull('deleted_at')],
             'transaction_date' => ['required', 'date', 'before_or_equal:today'],
             'weight_kg' => ['required', 'numeric', 'gt:0', 'max:999999999.999'],
-            'rate_per_kg' => ['nullable', 'integer', 'min:0', 'max:9999999999999'],
+            'rate_per_kg' => ['nullable', 'required_if:transaction_type,adjustment_in', 'integer', 'min:0', 'max:9999999999999'],
             'payment_method' => ['nullable', 'in:cash,credit,bank,none'],
             'paid_amount' => ['nullable', 'integer', 'min:0', 'max:9999999999999'],
             'reference_no' => ['nullable', 'string', 'max:100'],

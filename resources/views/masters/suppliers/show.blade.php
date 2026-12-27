@@ -54,6 +54,11 @@
             </div>
         </div>
     </div>
+    @if($canViewSales)
+        <div class="mb-3">
+            @include('masters.statements.recent-sales', ['partyType' => 'supplier'])
+        </div>
+    @endif
     @if($canViewPurchases || $canViewPayments)
         <div class="row g-4 mb-4">
             @if($canViewPurchases)
@@ -155,8 +160,8 @@
                     <tr>
                         <th>Date</th>
                         <th>Details</th>
-                        <th class="text-end">Balance Reduced</th>
-                        <th class="text-end">Balance Added</th>
+                        <th class="text-end">Debit</th>
+                        <th class="text-end">Credit</th>
                         <th class="text-end">Running Balance</th>
                         <th>User</th>
                     </tr>
@@ -166,7 +171,12 @@
                         <td class="text-nowrap">{{ $entry->entry_date?->format('d M Y, h:i A') }}</td>
                         <td>
                             <div class="fw-semibold">{{ ucwords(str_replace('_', ' ', $entry->entry_type)) }}</div>
-                            <div class="small text-secondary">{{ $entry->note }}</div>
+                            <div class="small text-secondary">{{ $entry->note }}
+                                @include('masters.statements.document')
+                                @if($entry->payment_method && $entry->payment_method !== 'none')
+                                    <div>{{ ucfirst($entry->payment_method) }} {{ $entry->payment_reference }}</div>
+                                @endif
+                            </div>
                         </td>
                         <td class="text-end">
                             {{ (float) $entry->debit > 0 ? 'Rs. ' . number_format((float) $entry->debit, 0) : '—' }}</td>

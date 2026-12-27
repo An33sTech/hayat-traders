@@ -30,21 +30,27 @@
             @endif
         </div>
     </div>
-    <div class="row g-3 mb-4">
-        <div class="col-md-4">
-            <div class="card-clean p-3">
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-4">
+        <div class="col">
+            <div class="card-clean p-3 h-100">
                 <div class="text-secondary small">Current Scrap Stock</div>
                 <div class="fs-3 fw-bold">{{ number_format($stock, 3) }} KG</div>
             </div>
         </div>
-        <div class="col-md-4">
-            <div class="card-clean p-3">
+        <div class="col">
+            <div class="card-clean p-3 h-100" title="Weighted-average cost of scrap on hand">
+                <div class="text-secondary small">Current Scrap Value</div>
+                <div class="fs-3 fw-bold text-break">Rs. {{ number_format($stockValue, 0) }}</div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card-clean p-3 h-100">
                 <div class="text-secondary small">Active Purchases</div>
                 <div class="fs-3 fw-bold">{{ number_format($purchased, 3) }} KG</div>
             </div>
         </div>
-        <div class="col-md-4">
-            <div class="card-clean p-3">
+        <div class="col">
+            <div class="card-clean p-3 h-100">
                 <div class="text-secondary small">Active Sales</div>
                 <div class="fs-3 fw-bold">{{ number_format($sold, 3) }} KG</div>
             </div>
@@ -123,7 +129,7 @@
                             </td>
                             <td class="text-end">{{ number_format((float) $tx->weight_kg, 3) }} KG</td>
                             <td class="text-end">
-                                {{ (float) $tx->total_amount > 0 ? 'Rs. ' . number_format((float) $tx->total_amount, 0) : '—' }}
+                                Rs. {{ number_format($tx->total_amount, 0) }}
                             </td>
                             <td class="text-end fw-semibold">{{ number_format((float) $tx->stock_after_kg, 3) }} KG</td>
                             <td>{{ $tx->creator?->name ?? '—' }}</td>

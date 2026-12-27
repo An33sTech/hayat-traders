@@ -88,9 +88,17 @@
                         <div class="col-md-6"><label for="weight" class="form-label">Weight (KG)</label><input type="number"
                                 name="weight_kg" id="weight" class="form-control" min="0.001" step="0.001"
                                 value="{{ old('weight_kg') }}" required></div>
-                        <div class="col-md-6 money-field"><label for="rate" class="form-label">Rate per KG</label><input type="number"
+                        <div class="col-md-6"><label for="rate" class="form-label">Rate per KG (Rs.)</label><input type="number"
                                 name="rate_per_kg" id="rate" class="form-control" min="0" step="1"
-                                value="{{ old('rate_per_kg') }}"></div>
+                                value="{{ old('rate_per_kg') }}" required>
+                            <div class="form-check mt-2" id="averageOption" hidden>
+                                <input type="checkbox" class="form-check-input" id="useAverage"
+                                    @checked(old('transaction_type') !== 'adjustment_out' || !filled(old('rate_per_kg')))>
+                                <label for="useAverage" class="form-check-label small">Use weighted-average cost</label>
+                            </div>
+                            <div id="rateHint" class="form-text" aria-live="polite"></div>
+                            @error('rate_per_kg')<div class="small text-danger">{{ $message }}</div>@enderror
+                        </div>
                         <div class="col-md-6 money-field"><label for="method" class="form-label">Payment Type</label><select
                                 name="payment_method" id="method" class="form-select">
                                 <option value="credit" @selected(old('payment_method', 'credit') === 'credit')>Credit</option>
@@ -114,11 +122,11 @@
                     <div class="fw-bold mb-3">Calculation</div>
                     <div class="d-flex justify-content-between py-2 border-bottom"><span>Weight</span><strong
                             id="weightText">0.000 KG</strong></div>
-                    <div class="d-flex justify-content-between py-2 border-bottom money-field"><span>Rate</span><strong
+                    <div class="d-flex justify-content-between py-2 border-bottom"><span>Rate</span><strong
                             id="rateText">Rs. 0</strong></div>
-                    <div class="d-flex justify-content-between py-3 money-field"><span>Total</span><strong class="fs-5"
+                    <div class="d-flex justify-content-between py-3"><span>Total</span><strong class="fs-5"
                             id="totalText">Rs. 0</strong></div>
-                    <button class="btn btn-primary w-100 mt-3">Save Scrap Transaction</button>
+                    <button type="submit" id="saveScrap" class="btn btn-primary w-100 mt-3">Save Scrap Transaction</button>
                 </div>
             </div>
         </div>
@@ -134,8 +142,50 @@
                 method = document.getElementById('method'),
                 paid = document.getElementById('paid');
 
+            const date = document.getElementById('field-transaction-date');
+            const useAverage = document.getElementById('useAverage');
+            const hint = document.getElementById('rateHint');
+            const save = document.getElementById('saveScrap');
+            let average = null;
+            let requestId = 0;
+
+            async function updateRate() {
+                const id = ++requestId;
+                const outgoing = type.value === 'adjustment_out';
+                document.getElementById('averageOption').hidden = !outgoing;
+                rate.disabled = outgoing && useAverage.checked;
+                save.disabled = rate.disabled;
+                average = null;
+                hint.textContent = type.value.startsWith('adjustment') ? 'Enter 0 for scrap with no cost.' : '';
+                if (!rate.disabled) {
+                    sync();
+                    return;
+                }
+
+                rate.value = '';
+                hint.textContent = 'Loading average cost…';
+                sync();
+                try {
+                    const url = new URL(@json(route('scrap.adjustment-cost')));
+                    url.searchParams.set('date', date.value);
+                    const response = await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+                    if (!response.ok) throw new Error();
+                    const result = await response.json();
+                    if (id !== requestId) return;
+                    average = result.average;
+                    rate.value = Number(average.toFixed(2));
+                    hint.textContent = 'Calculated for the selected date. Clear the checkbox to enter a rate.';
+                    save.disabled = false;
+                    sync();
+                } catch {
+                    if (id === requestId) hint.textContent = 'Check the date or clear the checkbox to enter a rate.';
+                }
+            }
+
             function sync() {
                 const adjustment = type.value.startsWith('adjustment');
+                method.disabled = partyType.disabled = adjustment;
+                document.getElementById('field-reference-no').disabled = adjustment;
                 document.querySelectorAll('.money-field').forEach(x => x.style.display = adjustment ? 'none' : '');
                 document.querySelectorAll('.party-field').forEach(x => x.style.display = adjustment ? 'none' : '');
                 const customerValue = document.querySelector('[data-name="customer_id"] .remote-select-value');
@@ -174,27 +224,36 @@
                 }
                 if (method) {
                     const credit = method.value === 'credit';
-                    paid.disabled = credit;
+                    paid.disabled = adjustment || credit;
                     if (credit) paid.value = 0;
                 }
                 const w = Number(weight.value || 0),
-                    r = Number(rate.value || 0);
+                    r = average ?? Number(rate.value || 0);
                 document.getElementById('weightText').textContent = w.toFixed(3) + ' KG';
                 document.getElementById('rateText').textContent = 'Rs. ' + r.toLocaleString('en-PK', {
                     minimumFractionDigits: 0,
-                    maximumFractionDigits: 0
+                    maximumFractionDigits: 2
                 });
                 document.getElementById('totalText').textContent = 'Rs. ' + (w * r).toLocaleString('en-PK', {
                     minimumFractionDigits: 0,
                     maximumFractionDigits: 0
                 });
             }
-            type.addEventListener('change', sync);
+            type.addEventListener('change', () => {
+                rate.value = '';
+                useAverage.checked = true;
+                updateRate();
+            });
+            useAverage.addEventListener('change', () => {
+                if (!useAverage.checked) rate.value = Math.round(average ?? 0);
+                updateRate();
+            });
+            date.addEventListener('change', updateRate);
             partyType.addEventListener('change', sync);
             weight.addEventListener('input', sync);
             rate.addEventListener('input', sync);
             method.addEventListener('change', sync);
-            sync();
+            updateRate();
         })();
     </script>
 @endpush

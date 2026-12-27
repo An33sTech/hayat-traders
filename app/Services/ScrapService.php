@@ -41,11 +41,63 @@ class ScrapService
         return round($in - $out, 3);
     }
 
+    /** @return array{stock: float, stockValue: float, purchased: float, sold: float} */
+    public function stockSummary(?string $throughDate = null): array
+    {
+        $stock = $stockValue = $purchased = $sold = 0.0;
+
+        // Replay active transactions in stock order, excluding both sides of voids.
+        $transactions = ScrapTransaction::query()
+            ->where('status', 'posted')->whereNull('reversal_of_id')
+            ->when($throughDate, fn ($query) => $query->where('transaction_date', '<=', $throughDate))
+            // Read the latest committed costs after waiting for the stock lock.
+            ->when(DB::transactionLevel() > 0, fn ($query) => $query->sharedLock())
+            ->orderBy('transaction_date')->orderBy('id')
+            ->select(['transaction_type', 'weight_kg', 'total_amount', 'manual_out_rate'])
+            ->toBase()->cursor();
+
+        foreach ($transactions as $transaction) {
+            $weight = (float) $transaction->weight_kg;
+            $type = $transaction->transaction_type;
+            if ($type === 'purchase') {
+                $purchased += $weight;
+            } elseif ($type === 'sale') {
+                $sold += $weight;
+            }
+
+            if (in_array($type, ['sale', 'adjustment_out'], true)) {
+                $remaining = round($stock - $weight, 3);
+                if ($remaining <= 0) {
+                    $stockValue = 0.0;
+                } elseif ($transaction->manual_out_rate) {
+                    $stockValue = max(0, $stockValue - (float) $transaction->total_amount);
+                } else {
+                    $stockValue *= $remaining / $stock;
+                }
+                $stock = $remaining;
+            } else {
+                $stock = round($stock + $weight, 3);
+                // A later void can leave earlier sales covered by a subsequent intake.
+                if ($weight > 0 && $stock > 0) {
+                    $stockValue += (float) $transaction->total_amount * min(1, $stock / $weight);
+                }
+            }
+        }
+
+        return [
+            'stock' => $stock,
+            'stockValue' => round($stockValue, 2),
+            'purchased' => round($purchased, 3),
+            'sold' => round($sold, 3),
+        ];
+    }
+
     public function create(array $data, int $userId): ScrapTransaction
     {
         return DB::transaction(function () use ($data, $userId) {
             $type = $data['transaction_type'];
             $weight = round((float) $data['weight_kg'], 3);
+            $manualOut = $type === 'adjustment_out' && filled($data['rate_per_kg'] ?? null);
             $rate = round((float) ($data['rate_per_kg'] ?? 0), 0);
             $amount = round($weight * $rate, 0);
             $paid = round((float) ($data['paid_amount'] ?? 0), 0);
@@ -113,8 +165,9 @@ class ScrapService
                     throw ValidationException::withMessages(['paid_amount' => 'Paid amount cannot exceed the scrap transaction total.']);
                 }
             } else {
-                $rate = 0;
-                $amount = 0;
+                if ($rate < 0) {
+                    throw ValidationException::withMessages(['rate_per_kg' => 'The adjustment rate must be zero or greater.']);
+                }
                 $paid = 0;
                 $method = 'none';
             }
@@ -130,6 +183,22 @@ class ScrapService
                 throw ValidationException::withMessages(['weight_kg' => 'Scrap stock is insufficient for this transaction.']);
             }
 
+            if ($type === 'adjustment_out') {
+                $summary = $this->stockSummary($data['transaction_date']);
+                if ($weight > $summary['stock']) {
+                    throw ValidationException::withMessages(['weight_kg' => 'Insufficient scrap on the selected date.']);
+                }
+                if (! $manualOut) {
+                    $average = $summary['stockValue'] / $summary['stock'];
+                    $rate = round($average, 2);
+                    $amount = round($average * $weight, 2);
+                } elseif ($amount > $summary['stockValue'] || ($weight === $summary['stock'] && $amount != $summary['stockValue'])) {
+                    throw ValidationException::withMessages([
+                        'rate_per_kg' => 'The value cannot exceed stock value. Use average cost to remove all remaining stock.',
+                    ]);
+                }
+            }
+
             $transaction = $this->createTransactionRow([
                 'transaction_type' => $type,
                 'customer_id' => $customer?->id,
@@ -138,11 +207,12 @@ class ScrapService
                 'transaction_date' => $data['transaction_date'],
                 'weight_kg' => $weight,
                 'rate_per_kg' => $rate,
+                'manual_out_rate' => $manualOut,
                 'total_amount' => $amount,
                 'paid_amount' => $paid,
-                'balance_due' => max(0, round($amount - $paid, 0)),
+                'balance_due' => $method === 'none' ? 0 : max(0, round($amount - $paid, 0)),
                 'payment_method' => $method,
-                'reference_no' => $data['reference_no'] ?? null,
+                'reference_no' => $method === 'none' ? null : ($data['reference_no'] ?? null),
                 'stock_after_kg' => 0,
                 'notes' => $data['notes'] ?? null,
                 'status' => 'posted',

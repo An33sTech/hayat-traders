@@ -277,6 +277,7 @@ Route::middleware(['auth', 'active', 'password.changed', 'no-store'])->group(fun
     });
 
     Route::prefix('scrap')->name('scrap.')->group(function () {
+        Route::get('/adjustment-cost', [ScrapController::class, 'adjustmentCost'])->middleware('permission:scrap.adjust')->name('adjustment-cost');
         Route::get('/', [ScrapController::class, 'index'])->middleware('permission:scrap.view')->name('index');
         Route::get('/create', [ScrapController::class, 'create'])->middleware('permission:scrap.view')->name('create');
         Route::post('/', [ScrapController::class, 'store'])->middleware('permission:scrap.view')->name('store');

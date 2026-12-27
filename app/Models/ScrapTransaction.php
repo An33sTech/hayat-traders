@@ -8,7 +8,7 @@ class ScrapTransaction extends Model
 {
     protected $fillable = [
         'transaction_number', 'transaction_type', 'customer_id', 'supplier_id', 'scrapper_id', 'sale_id', 'transaction_date',
-        'weight_kg', 'rate_per_kg', 'total_amount', 'paid_amount', 'balance_due', 'payment_method',
+        'weight_kg', 'rate_per_kg', 'manual_out_rate', 'total_amount', 'paid_amount', 'balance_due', 'payment_method',
         'reference_no', 'stock_after_kg', 'notes', 'status', 'reversal_of_id', 'voided_at', 'voided_by',
         'void_reason', 'created_by',
     ];

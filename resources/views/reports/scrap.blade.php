@@ -173,10 +173,10 @@
                                 </td>
                                 <td class="text-end">{{ number_format((float) $tx->weight_kg, 3) }} KG</td>
                                 <td class="text-end">
-                                    {{ (float) $tx->rate_per_kg > 0 ? 'Rs. ' . number_format((float) $tx->rate_per_kg, 0) : '-' }}
+                                    Rs. {{ rtrim(rtrim(number_format($tx->rate_per_kg, 2), '0'), '.') }}
                                 </td>
                                 <td class="text-end">
-                                    {{ (float) $tx->total_amount > 0 ? 'Rs. ' . number_format((float) $tx->total_amount, 0) : '-' }}
+                                    Rs. {{ number_format($tx->total_amount, 0) }}
                                 </td>
                                 <td>{{ ucfirst($tx->payment_method) }}</td>
                                 <td class="text-end fw-semibold">{{ number_format((float) $tx->stock_after_kg, 3) }} KG

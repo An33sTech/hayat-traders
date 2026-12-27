@@ -24,6 +24,16 @@ For a **Rs. 34,500** battery sale, a customer hands over **20 kg** of scrap at *
 
 The invoice shows the scrap weight, rate, and credit. Scrap stock increases by 20 kg, and the cash drawer increases by Rs. 28,500. When a supplier buys a battery, any amount left on account goes to the same supplier ledger used for purchases and scrap transactions.
 
+### Customer and supplier statements
+
+Open **Business Parties** and select a customer or supplier to review recent invoices and print a statement. Both statements use the same debit and credit columns. A **Dr** balance means the party owes Hayat Traders money. A **Cr** balance means Hayat Traders owes the party money.
+
+Printed statements group payments with their linked invoice when both have the same date. Later payments appear on their own dates. In the exchange above, the statement shows a debit of Rs. 34,500 and a credit of Rs. 34,500, split between the cash receipt and the scrap credit. The sale leaves the previous account balance unchanged.
+
+### Scrap stock and value
+
+**Scrap Management** shows the weight and value of scrap on hand. Enter the weight and rate per kilogram when adding stock through an adjustment. When removing stock, leave the rate blank to use average cost or enter a rate to specify the value removed. Use average cost when removing all remaining stock.
+
 ## Technology and requirements
 
 - **Backend** — PHP 8.4.1 or newer in the 8.x series for the [locked dependencies](composer.lock), Composer 2, Laravel 13, and Laravel Fortify
@@ -97,15 +107,24 @@ The [database seeder](database/seeders/DatabaseSeeder.php) creates the owner acc
 
 ### 5. Set up the business
 
-1. Open **Administration → Settings** to configure the business details and printed invoice branding.
-2. Under **Master Data**, add companies, battery models, customers, suppliers, and scrappers as needed.
+1. Open **Administration → Business Settings** to configure the business details and printed invoice branding.
+2. Add companies, customers, suppliers, and scrappers under **Business Parties**. Add models under **Battery Inventory → Battery Models**.
 3. Enter opening balances and stock before recording the first day's transactions.
-4. Use **Administration → Users** and **Roles & Access** to assign staff permissions.
+4. Use **Administration → Users** and **Roles & Permissions** to assign staff permissions.
 
 For a disposable demo database, optionally load sample companies, products, and trading partners after the initial setup. The [master data seeder](database/seeders/MasterDataSeeder.php) can update matching records and opening balances.
 
 ```sh
 php artisan db:seed --class=MasterDataSeeder
+```
+
+## Updating an existing installation
+
+Back up the database and keep the existing `.env` and application key. After pulling this update, run the following from the project root. The migration adds a flag that distinguishes manual scrap removal rates from average cost.
+
+```sh
+php artisan migrate
+npm run build
 ```
 
 ## Development

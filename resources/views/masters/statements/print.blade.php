@@ -264,24 +264,21 @@
 <body>
 
 @php
-    $isCustomer = $partyType === 'customer';
-    $chargeColLabel = $partyType === 'supplier' ? 'Credit' : ($isCustomer ? 'Bill / Charge' : 'Bill / Purchase');
-    $paidColLabel = $partyType === 'supplier' ? 'Debit' : 'Paid / Return';
+    $isAccount = in_array($partyType, ['customer', 'supplier'], true);
+    $chargeColLabel = $isAccount ? 'Debit' : 'Bill / Purchase';
+    $paidColLabel = $isAccount ? 'Credit' : 'Paid / Return';
 
-    $balanceTag = function (float $val) use ($isCustomer, $partyType): string {
-        if ($val > 0.005) {
-            return $isCustomer ? '(Due)' : '(Payable)';
+    $balanceTag = function (float $val) use ($isAccount): string {
+        if (abs($val) < 0.005) {
+            return '';
         }
-        if ($val < -0.005) {
-            return $partyType === 'supplier' ? '(Receivable)' : '(Adv)';
-        }
-        return '';
+        return $isAccount
+            ? ($val > 0 ? 'Dr' : 'Cr')
+            : ($val > 0 ? '(Payable)' : '(Adv)');
     };
 
-    // For customer: positive = Debit (Bill/Charge), negative = Credit (Paid/Return)
-    // For supplier/company/scrapper: positive = Credit (Bill/Purchase), negative = Debit (Paid/Return)
-    $totalCharges = $isCustomer ? (float) $totalDebits : (float) $totalCredits;
-    $totalPayments = $isCustomer ? (float) $totalCredits : (float) $totalDebits;
+    $totalCharges = $isAccount ? (float) $totalDebits : (float) $totalCredits;
+    $totalPayments = $isAccount ? (float) $totalCredits : (float) $totalDebits;
 @endphp
 
 <div class="screen-toolbar">
@@ -381,7 +378,7 @@
                 <span class="info-value font-mono" style="font-size: 11.5px;">
                     Rs. {{ number_format(abs($closingBalance), 0) }}
                     <span style="font-weight: 600;">
-                        ({{ $closingBalance > 0 ? ($isCustomer ? 'Receivable / Due' : 'Amount Payable') : ($closingBalance < 0 ? ($isCustomer ? 'Advance Credit' : 'Party Owes Us') : 'Settled') }})
+                        ({{ $closingBalance > 0 ? ($isAccount ? 'Dr - Receivable' : 'Amount Payable') : ($closingBalance < 0 ? ($isAccount ? 'Cr - Payable' : 'Party Owes Us') : 'Settled') }})
                     </span>
                 </span>
             </div>
@@ -400,7 +397,7 @@
             <tr>
                 <th style="width: 82px;">Date</th>
                 <th>Particulars / Details</th>
-                @if($isCustomer)
+                @if($isAccount)
                     <th style="width: 76px;">Payment Type</th>
                 @endif
                 <th style="width: 105px;" class="text-end">{{ $chargeColLabel }}</th>
@@ -417,7 +414,7 @@
                 <tr style="background: #f9fafb; font-weight: 600;">
                     <td>{{ $from ? $from->format('d/m/Y') : '-' }}</td>
                     <td>Brought Forward Opening Balance</td>
-                    @if($isCustomer)
+                    @if($isAccount)
                         <td>&mdash;</td>
                     @endif
                     <td class="text-end font-mono">{{ $openCharge > 0 ? 'Rs. '.number_format($openCharge, 0) : '-' }}</td>
@@ -431,15 +428,16 @@
 
             @forelse($entries as $entry)
                 @php
-                    $chargeAmt = $isCustomer ? (float) $entry->debit : (float) $entry->credit;
-                    $paidAmt = $isCustomer ? (float) $entry->credit : (float) $entry->debit;
+                    $chargeAmt = $isAccount ? (float) $entry->debit : (float) $entry->credit;
+                    $paidAmt = $isAccount ? (float) $entry->credit : (float) $entry->debit;
                     $balAfter = (float) $entry->balance_after;
                     $entryLabel = ucwords(str_replace('_', ' ', $entry->entry_type));
                     $detail = trim((string) $entry->note);
-                    if ($isCustomer) {
+                    if ($isAccount) {
                         $entryLabel = match ($entry->entry_type) {
                             'opening' => 'Opening Balance',
-                            'sale' => 'Sales Invoice',
+                            'sale', 'battery_sale' => 'Sales Invoice',
+                            'supplier_receivable_settlement' => 'Supplier Receipt',
                             'sale_return' => 'Sales Return',
                             default => $entryLabel,
                         };
@@ -453,13 +451,8 @@
                         @if($detail !== '')
                             <span style="color: #4b5563;">- {{ $detail }}</span>
                         @endif
-                        @if(!empty($entry->vehicle_number))
-                            <span style="color: #374151; font-weight: 600;">(Veh: {{ $entry->vehicle_number }})</span>
-                        @endif
-                        @foreach($entry->invoice_items ?? [] as $item)
-                            <div>{{ $item->product_model_snapshot }} x {{ $item->quantity }}</div>
-                        @endforeach
-                        @if($isCustomer && $entry->relationLoaded('replacementClaim'))
+                        @include('masters.statements.document')
+                        @if($isAccount && $entry->relationLoaded('replacementClaim'))
                             @php($claim = $entry->replacementClaim)
                             <div style="overflow-wrap: anywhere;">
                                 <div>Defective: {{ $claim->product?->model ?? '—' }}@if(filled($claim->serial_number)) · S/N {{ $claim->serial_number }}@endif</div>
@@ -469,14 +462,11 @@
                                 @endif
                             </div>
                         @endif
-                        @if($entry->statement_scrap_credit > 0)
-                            <div>Scrap credit: Rs. {{ number_format($entry->statement_scrap_credit) }}</div>
-                        @endif
                         @foreach($entry->statement_receipts ?? [] as $receipt)
-                            <div>Receipt {{ $receipt->reference->payment_number }} &middot; Rs. {{ number_format($receipt->credit) }}</div>
+                            <div>{{ $receipt->debit > 0 ? 'Payment' : 'Receipt' }} {{ $receipt->reference->payment_number }} &middot; Rs. {{ number_format($receipt->debit + $receipt->credit) }}</div>
                         @endforeach
                     </td>
-                    @if($isCustomer)
+                    @if($isAccount)
                         <td style="overflow-wrap: anywhere;">
                             @if($entry->statement_receipts)
                                 @foreach($entry->statement_receipts as $receipt)
@@ -505,7 +495,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="{{ $isCustomer ? 6 : 5 }}" class="text-center" style="padding: 20px; color: #6b7280;">
+                    <td colspan="{{ $isAccount ? 6 : 5 }}" class="text-center" style="padding: 20px; color: #6b7280;">
                         No ledger transactions found in the selected period.
                     </td>
                 </tr>
@@ -513,7 +503,7 @@
         </tbody>
         <tfoot>
             <tr>
-                <td colspan="{{ $isCustomer ? 3 : 2 }}" class="text-end">Total Period Activity:</td>
+                <td colspan="{{ $isAccount ? 3 : 2 }}" class="text-end">Total Period Activity:</td>
                 <td class="text-end font-mono">Rs. {{ number_format($totalCharges, 0) }}</td>
                 <td class="text-end font-mono">Rs. {{ number_format($totalPayments, 0) }}</td>
                 <td class="text-end font-mono">

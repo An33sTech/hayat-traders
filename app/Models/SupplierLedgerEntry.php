@@ -21,6 +21,11 @@ class SupplierLedgerEntry extends Model
         ];
     }
 
+    public function reference(): \Illuminate\Database\Eloquent\Relations\MorphTo
+    {
+        return $this->morphTo();
+    }
+
     public function supplier()
     {
         return $this->belongsTo(Supplier::class)->withTrashed();

@@ -55,46 +55,7 @@
         <div class="row g-4 mb-4">
             @if($canViewSales)
                 <div class="{{ $canViewPayments ? 'col-xl-7' : 'col-12' }}">
-                    <div class="card-clean">
-                        <div class="p-3 border-bottom d-flex justify-content-between">
-                            <div>
-                                <div class="fw-bold">Recent Sales Invoices</div>
-                                <div class="small text-secondary">Latest invoices for this customer</div>
-                            </div><a href="{{ route('sales.index', ['customer_id' => $customer->id]) }}"
-                                class="btn btn-sm btn-outline-secondary">View All</a>
-                        </div>
-                        <div class="table-responsive">
-                            <table class="table table-clean">
-                                <thead>
-                                    <tr>
-                                        <th>Invoice</th>
-                                        <th>Date</th>
-                                        <th>Status</th>
-                                        <th class="text-end">Net</th>
-                                        <th class="text-end">Due</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @forelse($recentSales as $sale)
-                                        <tr>
-                                            <td><a class="fw-semibold"
-                                                    href="{{ route('sales.show', $sale) }}">{{ $sale->invoice_number }}</a></td>
-                                            <td>{{ $sale->invoice_date?->format('d M Y') }}</td>
-                                            <td>@if($sale->status === 'cancelled')<span
-                                            class="badge badge-soft-neutral">Cancelled</span>@else<x-status-badge
-                                                    :status="$sale->payment_status" />@endif</td>
-                                            <td
-                                                class="text-end {{ $sale->status === 'cancelled' ? 'text-decoration-line-through text-secondary' : '' }}">
-                                                Rs. {{ number_format((float) $sale->net_amount, 0) }}</td>
-                                            <td class="text-end {{ (float) $sale->collectible_balance > 0 ? 'text-danger' : '' }}">Rs.
-                                                {{ number_format((float) $sale->collectible_balance, 0) }}</td>
-                                    </tr>@empty<tr>
-                                        <td colspan="5"><x-empty-state title="No sales invoices yet." /></td>
-                                    </tr>@endforelse
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
+                    @include('masters.statements.recent-sales', ['partyType' => 'customer'])
                 </div>
             @endif
             @if($canViewPayments)
@@ -154,8 +115,8 @@
                     <tr>
                         <th>Date</th>
                         <th>Details</th>
-                        <th class="text-end">Balance Added</th>
-                        <th class="text-end">Balance Reduced</th>
+                        <th class="text-end">Debit</th>
+                        <th class="text-end">Credit</th>
                         <th class="text-end">Running Balance</th>
                         <th>User</th>
                     </tr>
@@ -166,8 +127,12 @@
                             <td class="text-nowrap">{{ $entry->entry_date?->format('d M Y, h:i A') }}</td>
                             <td>
                                 <div class="fw-semibold">{{ ucwords(str_replace('_', ' ', $entry->entry_type)) }}</div>
-                                <div class="small text-secondary">{{ $entry->note }}@if(!empty($entry->vehicle_number)) <span
-                                class="text-dark fw-medium">(Veh: {{ $entry->vehicle_number }})</span>@endif</div>
+                                <div class="small text-secondary">{{ $entry->note }}
+                                @include('masters.statements.document')
+                                @if($entry->payment_method && $entry->payment_method !== 'none')
+                                    <div>{{ ucfirst($entry->payment_method) }} {{ $entry->payment_reference }}</div>
+                                @endif
+                            </div>
                             </td>
                             <td class="text-end">
                                 {{ (float) $entry->debit > 0 ? 'Rs. ' . number_format((float) $entry->debit, 0) : '—' }}</td>

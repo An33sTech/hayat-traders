@@ -5,16 +5,12 @@ namespace App\Http\Controllers\Master;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Master\StoreCustomerRequest;
 use App\Http\Requests\Master\UpdateCustomerRequest;
-use App\Models\Claim;
 use App\Models\Customer;
 use App\Models\Payment;
-use App\Models\Sale;
-use App\Models\ScrapTransaction;
 use App\Services\AuditLogger;
 use App\Services\CustomerLedgerService;
-use App\Services\CustomerStatement;
+use App\Services\AccountStatement;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -73,7 +69,7 @@ class CustomerController extends Controller
         return redirect()->route('customers.index')->with('success', 'Customer created successfully.');
     }
 
-    public function show(Request $request, Customer $customer)
+    public function show(Request $request, Customer $customer, AccountStatement $statement)
     {
         $ledgerEntries = $customer->ledgerEntries()
             ->with('user')
@@ -81,7 +77,7 @@ class CustomerController extends Controller
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate(25);
-        $this->attachSaleVehicles($ledgerEntries->getCollection());
+        $statement->attachDetails($ledgerEntries->getCollection(), $customer);
         $canViewSales = $request->user()->hasPermission('sales.view');
         $canViewPayments = $request->user()->hasPermission('payments.view');
         $recentSales = $canViewSales
@@ -149,7 +145,7 @@ class CustomerController extends Controller
         return back()->with('success', $customer->is_active ? 'Customer enabled.' : 'Customer disabled.');
     }
 
-    public function statement(Request $request, Customer $customer, CustomerStatement $statement)
+    public function statement(Request $request, Customer $customer, AccountStatement $statement)
     {
         $request->validate([
             'from' => ['nullable', 'date'],
@@ -176,28 +172,7 @@ class CustomerController extends Controller
             ->orderBy('id')
             ->get();
 
-        $documentEntries = $entries->whereIn('reference_type', [Sale::class, Payment::class, Claim::class, ScrapTransaction::class]);
-        $documentEntries->load(['reference' => fn (MorphTo $reference) => $reference
-            ->where('customer_id', $customer->id)
-            ->morphWith([Sale::class => ['items:id,sale_id,product_model_snapshot,quantity']])]);
-
-        foreach ($documentEntries as $entry) {
-            $document = $entry->reference;
-            $entry->payment_method = match (true) {
-                $document instanceof Sale => $document->initial_payment_method,
-                $document instanceof Payment => $document->method,
-                $document instanceof Claim, $document instanceof ScrapTransaction => $document->payment_method,
-                default => null,
-            };
-            if ($document instanceof Payment || $document instanceof ScrapTransaction) {
-                $entry->payment_reference = $document->reference_no;
-            }
-            if ($document instanceof Sale) {
-                $entry->vehicle_number = $document->vehicle_number;
-                $entry->invoice_items = $document->items->sortBy('id');
-            }
-        }
-
+        $statement->attachDetails($entries, $customer);
         if ($request->user()->hasPermission('claims.view')) {
             $entries = $statement->withReplacements($entries, $customer, $from, $to);
         }
@@ -217,32 +192,5 @@ class CustomerController extends Controller
             'totalCredits' => $totalCredits,
             'closingBalance' => $closingBalance,
         ]);
-    }
-
-    /**
-     * Attach vehicle_number from linked Sale records onto customer ledger entries.
-     */
-    private function attachSaleVehicles($entries): void
-    {
-        $saleIds = $entries
-            ->where('reference_type', Sale::class)
-            ->pluck('reference_id')
-            ->filter()
-            ->unique()
-            ->values();
-
-        if ($saleIds->isEmpty()) {
-            return;
-        }
-
-        $vehiclesBySaleId = Sale::query()
-            ->whereIn('id', $saleIds)
-            ->pluck('vehicle_number', 'id');
-
-        foreach ($entries as $entry) {
-            if ($entry->reference_type === Sale::class && $entry->reference_id) {
-                $entry->setAttribute('vehicle_number', $vehiclesBySaleId->get($entry->reference_id));
-            }
-        }
     }
 }

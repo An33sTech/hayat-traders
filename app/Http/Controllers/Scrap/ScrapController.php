@@ -25,11 +25,17 @@ class ScrapController extends Controller
             ->when($request->filled('to'), fn ($q) => $q->where('transaction_date', '<=', $request->input('to')))
             ->latest('transaction_date')->latest('id')->paginate(25)->withQueryString();
 
-        $stock = $scrapService->currentStock();
-        $purchased = (float) ScrapTransaction::where('transaction_type', 'purchase')->where('status', 'posted')->sum('weight_kg');
-        $sold = (float) ScrapTransaction::where('transaction_type', 'sale')->where('status', 'posted')->sum('weight_kg');
+        return view('scrap.index', ['transactions' => $transactions] + $scrapService->stockSummary());
+    }
 
-        return view('scrap.index', compact('transactions', 'stock', 'purchased', 'sold'));
+    public function adjustmentCost(Request $request, ScrapService $scrapService)
+    {
+        $data = $request->validate(['date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today']]);
+        $summary = $scrapService->stockSummary($data['date']);
+
+        return response()->json([
+            'average' => $summary['stock'] > 0 ? $summary['stockValue'] / $summary['stock'] : 0,
+        ]);
     }
 
     public function create(Request $request)

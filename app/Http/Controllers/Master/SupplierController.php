@@ -7,6 +7,7 @@ use App\Http\Requests\Master\StoreSupplierRequest;
 use App\Http\Requests\Master\UpdateSupplierRequest;
 use App\Models\Payment;
 use App\Models\Supplier;
+use App\Services\AccountStatement;
 use App\Services\AuditLogger;
 use App\Services\SupplierLedgerService;
 use Carbon\CarbonImmutable;
@@ -68,9 +69,14 @@ class SupplierController extends Controller
         return redirect()->route('suppliers.index')->with('success', 'Supplier created successfully.');
     }
 
-    public function show(Request $request, Supplier $supplier)
+    public function show(Request $request, Supplier $supplier, AccountStatement $statement)
     {
         $ledgerEntries = $supplier->ledgerEntries()->with('user')->latest('entry_date')->latest('id')->paginate(25);
+        $statement->attachDetails($ledgerEntries->getCollection(), $supplier);
+        $canViewSales = $request->user()->hasPermission('sales.view');
+        $recentSales = $canViewSales
+            ? $supplier->sales()->latest('invoice_date')->latest('id')->limit(5)->get()
+            : collect();
         $canViewPurchases = $request->user()->hasPermission('purchases.view');
         $canViewPayments = $request->user()->hasPermission('payments.view');
         $recentPurchases = $canViewPurchases
@@ -89,7 +95,7 @@ class SupplierController extends Controller
                 ->get()
             : collect();
 
-        return view('masters.suppliers.show', compact('supplier', 'ledgerEntries', 'recentPurchases', 'recentPayments', 'canViewPurchases', 'canViewPayments'));
+        return view('masters.suppliers.show', compact('supplier', 'canViewSales', 'recentSales', 'ledgerEntries', 'recentPurchases', 'recentPayments', 'canViewPurchases', 'canViewPayments'));
     }
 
     public function edit(Supplier $supplier)
@@ -140,7 +146,7 @@ class SupplierController extends Controller
         return back()->with('success', $supplier->is_active ? 'Supplier enabled.' : 'Supplier disabled.');
     }
 
-    public function statement(Request $request, Supplier $supplier)
+    public function statement(Request $request, Supplier $supplier, AccountStatement $statement)
     {
         $request->validate([
             'from' => ['nullable', 'date'],
@@ -157,7 +163,7 @@ class SupplierController extends Controller
                 ->orderByDesc('entry_date')
                 ->orderByDesc('id')
                 ->first(['balance_after']);
-            $openingBalance = (float) ($lastBefore?->balance_after ?? 0);
+            $openingBalance = -(float) ($lastBefore?->balance_after ?? 0);
         }
 
         $entries = $supplier->ledgerEntries()
@@ -167,15 +173,11 @@ class SupplierController extends Controller
             ->orderBy('id')
             ->get();
 
-        $saleEntries = $entries->where('entry_type', 'battery_sale');
-        $sales = \App\Models\Sale::with('items')->where('supplier_id', $supplier->id)
-            ->whereIn('id', $saleEntries->pluck('reference_id'))->get()->keyBy('id');
-        foreach ($saleEntries as $entry) {
-            $invoice = $sales->get($entry->reference_id);
-            $entry->vehicle_number = $invoice?->vehicle_number;
-            $entry->invoice_items = $invoice?->items->sortBy('id');
+        $statement->attachDetails($entries, $supplier);
+        if ($request->user()->hasPermission('claims.view')) {
+            $entries = $statement->withReplacements($entries, $supplier, $from, $to);
         }
-
+        $entries = $statement->rows($entries, $openingBalance);
         $totalDebits = (float) $entries->sum('debit');
         $totalCredits = (float) $entries->sum('credit');
         $closingBalance = $entries->isNotEmpty() ? (float) $entries->last()->balance_after : $openingBalance;

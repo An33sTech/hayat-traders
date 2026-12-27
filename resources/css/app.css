@@ -363,6 +363,14 @@ a {
     margin: 2px 0;
 }
 
+.sidebar-link.sidebar-closing i {
+    color: #fbbf24;
+}
+
+.sidebar-group-links .sidebar-link span {
+    white-space: normal;
+}
+
 .sidebar-group-links .sidebar-link i {
     font-size: .9rem;
     flex-basis: 17px;

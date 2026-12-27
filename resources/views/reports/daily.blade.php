@@ -65,6 +65,10 @@
                 display: block !important;
             }
 
+            .print-report-heading .print-report-title-bar {
+                display: none !important;
+            }
+
             body {
                 background: #fff !important;
                 font-size: 11px !important;

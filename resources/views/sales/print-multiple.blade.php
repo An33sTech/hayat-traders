@@ -364,10 +364,6 @@
 <x-print-preview width="148mm">
 @foreach($sales as $index => $sale)
     @php
-        $previousBalance = (float) $sale->previous_balance_snapshot;
-        $initialReceived = (float) $sale->initial_received_snapshot;
-        $resultingBalance = (float) $sale->resulting_balance_snapshot;
-        $currentAccountBalance = (float) ($sale->current_balance ?? 0);
 
         // Minimum rows for pad appearance
         $totalGridRows = 15;
@@ -538,57 +534,7 @@
                             @endif
                         </td>
                         <td colspan="2" style="padding:0;background:#fff;">
-                            <table class="summary-table">
-                                @if((float)$sale->discount_amount > 0 || (float)$sale->scrap_amount > 0)
-                                    <tr>
-                                        <td class="sum-label">Subtotal:</td>
-                                        <td class="sum-val">Rs. {{ number_format((float)$sale->subtotal, 0) }}</td>
-                                    </tr>
-                                @endif
-                                @if((float)$sale->discount_amount > 0)
-                                    <tr>
-                                        <td class="sum-label">Discount:</td>
-                                        <td class="sum-val">- Rs. {{ number_format((float)$sale->discount_amount, 0) }}</td>
-                                    </tr>
-                                @endif
-                                @if((float)$sale->scrap_amount > 0)
-                                    <tr>
-                                        <td class="sum-label">Scrap Adj:</td>
-                                        <td class="sum-val">- Rs. {{ number_format((float)$sale->scrap_amount, 0) }}</td>
-                                    </tr>
-                                @endif
-                                <tr class="total-row">
-                                    <td class="sum-label" style="color:#d61821;">Total:</td>
-                                    <td class="sum-val" style="color:#d61821;">Rs. {{ number_format((float)$sale->total_amount, 0) }}</td>
-                                </tr>
-                                <tr>
-                                    <td class="sum-label">Cash / Paid:</td>
-                                    <td class="sum-val">Rs. {{ number_format($initialReceived, 0) }}</td>
-                                </tr>
-                                <tr>
-                                    <td class="sum-label">{{ $sale->supplier_id ? 'On Account' : 'Balance Due' }}:</td>
-                                    <td class="sum-val">Rs. {{ number_format((float)$sale->collectible_balance, 0) }}</td>
-                                </tr>
-                                @if ($sale->supplier_id && auth()->user()->hasPermission('suppliers.view'))
-                                    @foreach(['Previous Balance' => $previousBalance, 'After Sale' => $resultingBalance] as $label => $balance)
-                                        <tr>
-                                            <td class="sum-label">{{ $label }}:</td>
-                                            <td class="sum-val">Rs. {{ number_format(abs($balance)) }} {{ $balance > 0 ? 'Payable' : ($balance < 0 ? 'Receivable' : 'Settled') }}</td>
-                                        </tr>
-                                    @endforeach
-                                @elseif ($sale->customer && $resultingBalance != 0)
-                                    <tr style="border-top:1px dashed #aaa;font-size:9.5px;">
-                                        <td class="sum-label">Account Balance:</td>
-                                        <td class="sum-val">
-                                            @if($resultingBalance > 0)
-                                                Rs. {{ number_format($resultingBalance, 0) }} Dr
-                                            @else
-                                                Rs. {{ number_format(abs($resultingBalance), 0) }} Cr
-                                            @endif
-                                        </td>
-                                    </tr>
-                                @endif
-                            </table>
+                            @include('sales._print-totals')
                         </td>
                     </tr>
                 </tbody>

@@ -28,6 +28,11 @@ class Supplier extends Model
         return $this->hasMany(SupplierLedgerEntry::class);
     }
 
+    public function sales()
+    {
+        return $this->hasMany(Sale::class);
+    }
+
     public function batteryPurchases()
     {
         return $this->hasMany(Purchase::class);
