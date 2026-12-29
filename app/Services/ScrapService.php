@@ -111,17 +111,20 @@ class ScrapService
                 throw ValidationException::withMessages(['weight_kg' => 'Scrap transaction total is too large. Reduce the weight or rate.']);
             }
 
+            $guestName = null;
             $customer = null;
             $supplier = null;
             $scrapper = null;
 
             if (in_array($type, ['purchase', 'sale'], true)) {
                 $partyType = $data['party_type'] ?? (! empty($data['customer_id']) ? 'customer' : (! empty($data['supplier_id']) ? 'supplier' : (! empty($data['scrapper_id']) ? 'scrapper' : null)));
-                if (! in_array($partyType, ['customer', 'supplier', 'scrapper'], true)) {
-                    throw ValidationException::withMessages(['party_type' => 'Select whether the scrap party is a customer, supplier, or scrapper.']);
+                if (! in_array($partyType, ['customer', 'supplier', 'scrapper', 'guest'], true)) {
+                    throw ValidationException::withMessages(['party_type' => 'Select a party type for this scrap transaction.']);
                 }
 
-                if ($partyType === 'customer') {
+                if ($partyType === 'guest') {
+                    $guestName = $data['guest_name'] ?? 'Walk-in Customer';
+                } elseif ($partyType === 'customer') {
                     if (empty($data['customer_id'])) {
                         throw ValidationException::withMessages(['customer_id' => 'Select a customer for this scrap transaction.']);
                     }
@@ -151,6 +154,10 @@ class ScrapService
 
                 if ($rate <= 0) {
                     throw ValidationException::withMessages(['rate_per_kg' => 'Rate per KG must be greater than zero.']);
+                }
+
+                if ($guestName !== null && (! in_array($method, ['cash', 'bank'], true) || $paid !== $amount)) {
+                    throw ValidationException::withMessages(['paid_amount' => 'Walk-in transactions must be paid in full by cash or bank.']);
                 }
 
                 if ($method === 'credit') {
@@ -201,6 +208,7 @@ class ScrapService
 
             $transaction = $this->createTransactionRow([
                 'transaction_type' => $type,
+                'guest_name' => $guestName,
                 'customer_id' => $customer?->id,
                 'supplier_id' => $supplier?->id,
                 'scrapper_id' => $scrapper?->id,
@@ -267,7 +275,7 @@ class ScrapService
                 throw ValidationException::withMessages(['scrap' => 'A reversal already exists for this scrap transaction.']);
             }
 
-            if (in_array($original->transaction_type, ['purchase', 'sale'], true)) {
+            if ($original->guest_name === null && in_array($original->transaction_type, ['purchase', 'sale'], true)) {
                 $this->assertDirectPartyLedgerIntact($original);
             }
 
@@ -285,6 +293,7 @@ class ScrapService
             $date = now()->toDateString();
             $reversal = $this->createTransactionRow([
                 'transaction_type' => $reverseType,
+                'guest_name' => $original->guest_name,
                 'customer_id' => $original->customer_id,
                 'supplier_id' => $original->supplier_id,
                 'transaction_date' => $date,

@@ -33,9 +33,14 @@
                         <div class="col-md-4 party-field"><label for="partyType" class="form-label">Party Type</label><select
                                 name="party_type" id="partyType" class="form-select">
                                 <option value="customer" @selected(old('party_type', 'customer') === 'customer')>Customer</option>
+                                <option value="guest" @selected(old('party_type') === 'guest')>Walk-in Customer</option>
                                 <option value="supplier" @selected(old('party_type') === 'supplier')>Supplier</option>
                                 <option value="scrapper" @selected(old('party_type') === 'scrapper')>Scrapper</option>
                             </select></div>
+                        <div class="col-md-8" id="guestParty" hidden>
+                            <label for="guestName" class="form-label">Walk-in customer name (optional)</label>
+                            <input id="guestName" name="guest_name" class="form-control" maxlength="255" value="{{ old('guest_name') }}" disabled>
+                        </div>
                         <div class="col-md-8 party-field customer-party"><label for="field-customer-id_search"
                                 class="form-label">Customer</label><x-remote-select id="field-customer-id" name="customer_id" :url="route('lookups.customers')"
                                 placeholder="Search customer name or mobile..." :value="old('customer_id', $selectedCustomer?->id)" :text="$selectedCustomer
@@ -196,6 +201,8 @@
                         'customer' ? '' : 'none');
                     document.querySelectorAll('.supplier-party').forEach(x => x.style.display = partyType.value ===
                         'supplier' ? '' : 'none');
+                    document.querySelectorAll('.scrapper-party').forEach(x => x.style.display = partyType.value ===
+                        'scrapper' ? '' : 'none');
                     if (customerValue) {
                         customerValue.disabled = partyType.value !== 'customer';
                         customerValue.required = partyType.value === 'customer';
@@ -222,6 +229,13 @@
                         scrapperValue.required = false;
                     }
                 }
+                const guest = !adjustment && partyType.value === 'guest';
+                document.getElementById('guestParty').hidden = !guest;
+                document.getElementById('guestName').disabled = !guest;
+                method.querySelector('[value="credit"]').disabled = guest;
+                if (guest && method.value === 'credit') method.value = 'cash';
+                paid.readOnly = guest;
+                if (guest) paid.value = Math.round(Number(weight.value) * Number(rate.value));
                 if (method) {
                     const credit = method.value === 'credit';
                     paid.disabled = adjustment || credit;

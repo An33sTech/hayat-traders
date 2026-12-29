@@ -24,7 +24,8 @@ class StoreScrapTransactionRequest extends FormRequest
     {
         return [
             'transaction_type' => ['required', 'in:purchase,sale,adjustment_in,adjustment_out'],
-            'party_type' => ['nullable', 'in:customer,supplier,scrapper'],
+            'party_type' => ['nullable', 'in:customer,supplier,scrapper,guest'],
+            'guest_name' => ['exclude_unless:party_type,guest', 'nullable', 'string', 'max:255'],
             'customer_id' => ['nullable', 'integer', Rule::exists('customers', 'id')->whereNull('deleted_at')],
             'supplier_id' => ['nullable', 'integer', Rule::exists('suppliers', 'id')->whereNull('deleted_at')],
             'scrapper_id' => ['nullable', 'integer', Rule::exists('scrappers', 'id')->whereNull('deleted_at')],

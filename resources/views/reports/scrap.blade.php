@@ -167,6 +167,8 @@
                                         {{ $tx->customer->business_name ?: $tx->customer->name }} (Customer)
                                     @elseif($tx->supplier)
                                         {{ $tx->supplier->business_name ?: $tx->supplier->name }} (Supplier)
+                                    @elseif($tx->guest_name !== null)
+                                        {{ $tx->guest_name === 'Walk-in Customer' ? $tx->guest_name : $tx->guest_name . ' (Walk-in)' }}
                                     @elseif($tx->sale)
                                         {{ $tx->sale->invoice_number }}@else-
                                     @endif

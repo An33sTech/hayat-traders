@@ -72,10 +72,10 @@ class ScrapController extends Controller
                 $tx,
                 "Scrap transaction {$tx->transaction_number} created.",
                 null,
-                $tx->only(['transaction_type', 'weight_kg', 'rate_per_kg', 'total_amount', 'customer_id', 'supplier_id', 'scrapper_id'])
+                $tx->only(['transaction_type', 'weight_kg', 'rate_per_kg', 'total_amount', 'guest_name', 'customer_id', 'supplier_id', 'scrapper_id'])
             );
 
-            return redirect()->route('scrap.index')->with('success', 'Scrap transaction saved successfully. Scrap stock and party ledger were updated.');
+            return redirect()->route('scrap.index')->with('success', 'Scrap transaction saved successfully. Scrap stock updated.');
         });
     }
 
@@ -109,7 +109,7 @@ class ScrapController extends Controller
                 ]
             );
 
-            return redirect()->route('scrap.index')->with('success', 'Scrap transaction voided successfully. KG stock and party ledger were reversed.');
+            return redirect()->route('scrap.index')->with('success', 'Scrap transaction voided successfully. Scrap stock reversed.');
         });
     }
 

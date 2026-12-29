@@ -290,7 +290,7 @@
             <div class="meta-box-title">Party / Counterpart</div>
             <div class="meta-row">
                 <span class="meta-label">Party Name:</span>
-                <span class="meta-value">{{ $party ? ($party->business_name ? $party->business_name . ' (' . $party->name . ')' : $party->name) : ($scrapTransaction->sale ? 'Invoice ' . $scrapTransaction->sale->invoice_number : 'Internal Stock') }}</span>
+                <span class="meta-value">{{ $party ? ($party->business_name ? $party->business_name . ' (' . $party->name . ')' : $party->name) : ($scrapTransaction->guest_name ?? ($scrapTransaction->sale ? 'Invoice ' . $scrapTransaction->sale->invoice_number : 'Internal Stock')) }}</span>
             </div>
             @if($party?->mobile)
                 <div class="meta-row">

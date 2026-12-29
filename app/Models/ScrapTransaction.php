@@ -10,7 +10,7 @@ class ScrapTransaction extends Model
         'transaction_number', 'transaction_type', 'customer_id', 'supplier_id', 'scrapper_id', 'sale_id', 'transaction_date',
         'weight_kg', 'rate_per_kg', 'manual_out_rate', 'total_amount', 'paid_amount', 'balance_due', 'payment_method',
         'reference_no', 'stock_after_kg', 'notes', 'status', 'reversal_of_id', 'voided_at', 'voided_by',
-        'void_reason', 'created_by',
+        'void_reason', 'created_by', 'guest_name',
     ];
 
     protected function casts(): array
@@ -81,6 +81,6 @@ class ScrapTransaction extends Model
             return $this->scrapper->business_name ?: $this->scrapper->name;
         }
 
-        return null;
+        return $this->guest_name;
     }
 }
