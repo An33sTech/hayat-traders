@@ -41,6 +41,18 @@ class User extends Authenticatable
         ];
     }
 
+    protected static function booted(): void
+    {
+        // A previous link must not survive an admin reset, email change or suspension.
+        static::updated(function (User $user) {
+            if ($user->wasChanged(['password', 'email', 'is_active']) && $user->getOriginal('email')) {
+                $previous = clone $user;
+                $previous->email = $user->getOriginal('email');
+                \Illuminate\Support\Facades\Password::deleteToken($previous);
+            }
+        });
+    }
+
     public function roles()
     {
         return $this->belongsToMany(Role::class);

@@ -6,6 +6,7 @@ use App\Http\Requests\Auth\LoginRequest as CustomLoginRequest;
 use App\Http\Requests\Auth\TwoFactorLoginRequest as CustomTwoFactorLoginRequest;
 use App\Listeners\LogTwoFactorSecurityEvents;
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -46,6 +47,14 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Use the configured origin, even when the request has a different Host header.
+        ResetPassword::createUrlUsing(fn (User $user, string $token) =>
+            rtrim(config('app.url'), '/').route('password.reset', [
+                'token' => $token,
+                'email' => $user->getEmailForPasswordReset(),
+            ], false)
+        );
+
         Fortify::loginView(fn () => view('auth.login'));
         Fortify::twoFactorChallengeView(fn () => view('auth.two-factor-challenge'));
         Fortify::confirmPasswordView(fn () => view('auth.confirm-password'));

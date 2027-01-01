@@ -17,6 +17,7 @@ class StoreCustomerReceiptRequest extends FormRequest
         return [
             'customer_id' => ['required', 'integer', Rule::exists('customers', 'id')->whereNull('deleted_at')],
             'sale_id' => ['nullable', 'integer', 'exists:sales,id'],
+            'confirmed_advance' => ['nullable', 'integer', 'min:1', 'max:9999999999999'],
             'amount' => ['required', 'integer', 'gt:0', 'max:9999999999999'],
             'method' => ['required', 'in:cash,bank'],
             'payment_date' => ['required', 'date', 'before_or_equal:today'],

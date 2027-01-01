@@ -26,6 +26,7 @@ class StoreSupplierPaymentRequest extends FormRequest
             'supplier_id' => ['required', 'integer', Rule::exists('suppliers', 'id')->whereNull('deleted_at')],
             'purchase_id' => ['nullable', 'prohibits:general_purchase_id', 'integer', 'exists:purchases,id'],
             'general_purchase_id' => ['nullable', 'integer', Rule::exists('general_purchases', 'id')],
+            'confirmed_advance' => ['nullable', 'integer', 'min:1', 'max:9999999999999'],
             'amount' => ['required', 'integer', 'gt:0', 'max:9999999999999'],
             'method' => ['required', 'in:cash,bank'],
             'payment_date' => ['required', 'date', 'before_or_equal:today'],

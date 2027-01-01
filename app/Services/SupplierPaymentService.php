@@ -61,6 +61,10 @@ class SupplierPaymentService
                 }
             }
 
+            if (! $purchase && ! $generalPurchase) {
+                AdvanceConfirmation::check($data, (float) $supplier->current_balance_cached);
+            }
+
             $payment = Payment::create([
                 'payment_type' => $generalPurchase ? 'supplier_general_payment' : 'supplier_payment',
                 'supplier_id' => $supplier->id,

@@ -264,7 +264,7 @@
 <body>
 
 @php
-    $isAccount = in_array($partyType, ['customer', 'supplier'], true);
+    $isAccount = in_array($partyType, ['customer', 'supplier', 'scrapper'], true);
     $chargeColLabel = $isAccount ? 'Debit' : 'Bill / Purchase';
     $paidColLabel = $isAccount ? 'Credit' : 'Paid / Return';
 

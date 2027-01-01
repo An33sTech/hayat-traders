@@ -678,12 +678,23 @@ function initSidebar() {
     syncViewport();
     // Do not animate the stored desktop preference on the initial page render.
     requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('sidebar-ready')));
-    // Keep the current group visible on short screens without scrolling the page itself.
-    const active = sidebar.querySelector('.sidebar-link.active, .sidebar-group.has-active');
     const nav = sidebar.querySelector('.sidebar-nav');
-    if (active && nav) {
-        const offset = active.getBoundingClientRect().bottom - nav.getBoundingClientRect().bottom;
-        if (offset > 0) nav.scrollTop += offset + 8;
+    if (!nav) return;
+    const scrollKey = 'hayat.sidebar.scroll';
+    try {
+        nav.scrollTop = Number(sessionStorage.getItem(scrollKey)) || 0;
+    } catch { /* Storage may be disabled. */ }
+    window.addEventListener('pagehide', () => {
+        try {
+            sessionStorage.setItem(scrollKey, String(nav.scrollTop));
+        } catch { /* Storage may be disabled. */ }
+    });
+    const active = nav.querySelector('.sidebar-link.active');
+    if (active && active.getClientRects().length) {
+        const bounds = nav.getBoundingClientRect();
+        const link = active.getBoundingClientRect();
+        if (link.bottom > bounds.bottom) nav.scrollTop += link.bottom - bounds.bottom + 8;
+        else if (link.top < bounds.top) nav.scrollTop -= bounds.top - link.top + 8;
     }
 }
 function initTableDropdowns() {

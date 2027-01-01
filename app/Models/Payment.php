@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Payment extends Model
 {
     protected $fillable = [
-        'payment_number', 'payment_type', 'supplier_id', 'company_id', 'customer_id', 'purchase_id', 'general_purchase_id', 'company_invoice_id', 'sale_id', 'claim_id',
+        'payment_number', 'payment_type', 'scrapper_id', 'supplier_id', 'company_id', 'customer_id', 'purchase_id', 'general_purchase_id', 'company_invoice_id', 'sale_id', 'claim_id',
         'amount', 'method', 'payment_date', 'reference_no', 'notes', 'status',
         'voided_at', 'voided_by', 'void_reason', 'created_by',
     ];
@@ -19,6 +19,11 @@ class Payment extends Model
             'payment_date' => 'date',
             'voided_at' => 'datetime',
         ];
+    }
+
+    public function scrapper()
+    {
+        return $this->belongsTo(Scrapper::class)->withTrashed();
     }
 
     public function supplier()

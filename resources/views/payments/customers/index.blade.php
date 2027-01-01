@@ -95,7 +95,7 @@
                         <th>Type</th>
                         <th>Status</th>
                         <th>Method</th>
-                        <th>Applied Invoice</th>
+                        <th>Applied To</th>
                         <th>Bank / Ref.</th>
                         <th>User</th>
                         <th class="text-end">Amount</th>
@@ -106,14 +106,20 @@
                     @forelse($payments as $payment)
                         @php
                             $isSettlement = $payment->payment_type === 'customer_credit_settlement';
-                        @endphp
-                        @php
                             $isVoided = $payment->status === 'voided';
+                            $customer = $payment->customer;
+                            $customerName = $customer?->business_name ?: $customer?->name
+                                ?: $payment->claim?->customer_name ?: $payment->sale?->guest_name
+                                ?: ($payment->customer_id ? 'Customer unavailable' : 'Walk-in / Cash Guest');
                         @endphp
                         <tr class="{{ $isVoided ? 'opacity-75' : '' }}">
                             <td class="fw-semibold">{{ $payment->payment_number }}</td>
-                            <td><a
-                                    href="{{ route('customers.show', $payment->customer) }}">{{ $payment->customer->business_name ?: $payment->customer->name }}</a>
+                            <td>
+                                @if ($customer)
+                                    <a href="{{ route('customers.show', $customer) }}">{{ $customerName }}</a>
+                                @else
+                                    {{ $customerName }}
+                                @endif
                             </td>
                             <td>{{ $payment->payment_date?->format('d M Y') }}</td>
                             <td>
@@ -138,7 +144,13 @@
                             </td>
                             <td>{{ ucfirst($payment->method) }}</td>
                             <td>
-                                @if (!$isSettlement && $payment->sale)
+                                @if ($payment->claim_id)
+                                    @if ($payment->claim && auth()->user()->hasPermission('claims.view'))
+                                        <a href="{{ route('claims.show', $payment->claim) }}">{{ $payment->claim->claim_number }}</a>
+                                    @else
+                                        Warranty claim
+                                    @endif
+                                @elseif (!$isSettlement && $payment->sale)
                                     <a
                                         href="{{ route('sales.show', $payment->sale) }}">{{ $payment->sale->invoice_number }}</a>
                                 @elseif($isSettlement)
@@ -155,12 +167,12 @@
                                 <a href="{{ route('payments.print', $payment) }}" target="_blank"
                                     class="btn btn-sm btn-outline-secondary me-1" title="Print Voucher"><i
                                         class="bi bi-printer"></i></a>
-                                @if (!$isSettlement && !$isVoided && auth()->user()->hasPermission('payments.void'))
+                                @if ($customer && !$payment->claim_id && !$isSettlement && !$isVoided && auth()->user()->hasPermission('payments.void'))
                                     <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal"
                                         data-bs-target="#voidCustomerPaymentModal"
                                         data-void-url="{{ route('customer-receipts.void', $payment) }}"
                                         data-payment-number="{{ $payment->payment_number }}"
-                                        data-party-name="{{ $payment->customer->business_name ?: $payment->customer->name }}"
+                                        data-party-name="{{ $customerName }}"
                                         data-amount="{{ number_format((float) $payment->amount, 0) }}"><i
                                             class="bi bi-x-circle me-1"></i>Void</button>
                                 @endif

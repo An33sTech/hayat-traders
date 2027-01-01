@@ -40,7 +40,7 @@ class ReportController extends Controller
         $date = $this->singleDate($request);
         $access = $this->dailyAccess($request);
         $completeTenderScope = $access['sales'] && $access['customerPayments'] && $access['supplierPayments']
-            && $access['companyPayments'] && $access['scrap'] && $access['expenses'];
+            && $access['companyPayments'] && $access['scrapperPayments'] && $access['scrap'] && $access['expenses'];
         $opening = $completeTenderScope ? $request->validate([
             'opening_cash' => ['nullable', 'required_with:opening_bank', 'numeric', 'min:0', 'max:9999999999999', 'decimal:0,2'],
             'opening_bank' => ['nullable', 'required_with:opening_cash', 'numeric', 'between:-9999999999999,9999999999999', 'decimal:0,2'],
@@ -272,6 +272,11 @@ class ReportController extends Controller
                 'cash' => $customerRefundsCash,
                 'bank' => $customerRefundsBank,
             ] : null,
+            'scrapperPayments' => $access['scrapperPayments']
+                ? Payment::with('scrapper')->whereIn('payment_type', ['scrapper_receipt', 'scrapper_payment'])
+                    ->where('status', 'posted')->where('payment_date', '>=', $date->toDateString())
+                    ->where('payment_date', '<', $date->addDay()->toDateString())->orderBy('id')->get()
+                : collect(),
             'supplierPayments' => $supplierPayments,
             'companyPayments' => $companyPayments,
             'supplierReceivableSettlements' => $supplierReceivableSettlements,
@@ -876,6 +881,7 @@ class ReportController extends Controller
             'customers' => $user->hasPermission('customers.view'),
             'suppliers' => $user->hasPermission('suppliers.view'),
             'customerPayments' => $user->hasPermission('payments.view') && $user->hasPermission('customers.view'),
+            'scrapperPayments' => $user->hasPermission('payments.view') && $user->hasPermission('scrappers.view'),
             'supplierPayments' => $user->hasPermission('payments.view') && $user->hasPermission('suppliers.view'),
             'companyPayments' => $user->hasPermission('payments.view') && $user->hasPermission('companies.view'),
             'expenses' => $user->hasPermission('expenses.view'),

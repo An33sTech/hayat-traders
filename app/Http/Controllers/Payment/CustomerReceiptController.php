@@ -21,7 +21,7 @@ class CustomerReceiptController extends Controller
         $selectedCustomer = $request->filled('customer_id') ? Customer::query()->find($request->integer('customer_id')) : null;
         $payments = Payment::query()
             ->whereIn('payment_type', ['customer_receipt', 'customer_credit_settlement'])
-            ->with(['customer', 'sale', 'creator', 'voider'])
+            ->with(['customer', 'sale', 'claim:id,claim_number,customer_name', 'creator', 'voider'])
             ->when($request->filled('customer_id'), fn ($q) => $q->where('customer_id', $request->integer('customer_id')))
             ->when(in_array($request->input('type'), ['customer_receipt', 'customer_credit_settlement'], true), fn ($q) => $q->where('payment_type', $request->input('type')))
             ->when($request->filled('method'), fn ($q) => $q->where('method', $request->input('method')))

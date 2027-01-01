@@ -70,8 +70,7 @@
                     <textarea id="field-notes" class="form-control" rows="2" name="notes">{{ old('notes') }}</textarea>
                 </div>
             </div>
-            <div class="small text-secondary mt-3">This payment reduces the amount Hayat Traders owes the supplier. Battery
-                stock is not affected.</div>
+            @include('payments.advance', ['account' => $supplier, 'partyType' => 'supplier', 'documentId' => 'purchaseId'])
             <div class="d-flex flex-wrap gap-2 mt-3">
                 <button type="submit" class="btn btn-primary">Save Supplier Payment</button>
                 <a href="{{ route('supplier-payments.index') }}" class="btn btn-light border">Cancel</a>
@@ -129,7 +128,7 @@
                         'en-PK', {
                         minimumFractionDigits: 0,
                         maximumFractionDigits: 0
-                    }) : 'General payment will reduce the overall supplier balance.';
+                    }) : 'General payments apply to the account. Any excess becomes an advance.';
                 }
                 party?.addEventListener('remote-select:selected', e => loadPurchases(e.detail.id));
                 party?.addEventListener('remote-select:cleared', () => loadPurchases(''));

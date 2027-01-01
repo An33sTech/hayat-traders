@@ -52,6 +52,7 @@ class PurchaseController extends Controller
             ->when($request->filled('supplier_id'), fn ($q) => $q->where('supplier_id', $request->integer('supplier_id')))
             ->when($request->filled('payment_status'), fn ($q) => $q->where('source', '!=', 'company_receipt')->where('payment_status', $request->input('payment_status')))
             ->when(in_array($request->input('status'), ['active', 'cancelled'], true), fn($q) => $q->where('status', $request->input('status')))
+            ->when($request->input('source') === 'company', fn ($q) => $q->whereIn('source', ['company_receipt', 'legacy_company']))
             ->when(in_array($request->input('source'), ['supplier', 'company_receipt', 'legacy_company'], true), fn ($q) => $q->where('source', $request->input('source')))
             ->when($request->input('billing') === 'unbilled', fn ($q) => $q->where('source', 'company_receipt')->where('status', 'active')->whereDoesntHave('postedInvoice'))
             ->when($request->filled('from'), fn($q) => $q->where('purchase_date', '>=', $request->input('from')))
@@ -66,7 +67,7 @@ class PurchaseController extends Controller
         return view('purchases.create', [
             'selectedCompany' => $selectedCompanyId ? Company::query()->find($selectedCompanyId) : null,
             'selectedSupplier' => old('supplier_id') ? Supplier::query()->find(old('supplier_id')) : null,
-            'initialSource' => $selectedCompanyId ? 'company_receipt' : 'supplier',
+            'initialSource' => ($selectedCompanyId || in_array($request->query('source'), ['company', 'company_receipt', 'legacy_company'], true)) ? 'company_receipt' : 'supplier',
             'products' => Product::query()->with('company')->whereIn('id', $productIds)->get(),
         ]);
     }
@@ -142,7 +143,7 @@ class PurchaseController extends Controller
             'search' => ['nullable', 'string', 'max:255'],
             'company_id' => ['nullable', 'integer', 'min:1'],
             'supplier_id' => ['nullable', 'integer', 'min:1'],
-            'source' => ['nullable', 'in:supplier,company_receipt,legacy_company'],
+            'source' => ['nullable', 'in:supplier,company,company_receipt,legacy_company'],
             'billing' => ['nullable', 'in:unbilled'],
             'payment_status' => ['nullable', 'in:paid,partial,unpaid'],
             'status' => ['nullable', 'in:active,cancelled'],

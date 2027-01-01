@@ -590,6 +590,32 @@
             @endif
         </div>
 
+        @if($scrapperPayments->isNotEmpty())
+            <div class="card-clean p-3 mb-4">
+                <h5 class="report-section-title mb-3">Scrapper Payments</h5>
+                <div class="table-responsive">
+                    <table class="table table-clean">
+                        <thead><tr>
+                            <th>Number</th><th>Scrapper</th><th>Method / Reference</th>
+                            <th class="text-end">Received</th><th class="text-end">Paid</th>
+                        </tr></thead>
+                        <tbody>
+                            @foreach($scrapperPayments as $payment)
+                                <tr>
+                                    <td>{{ $payment->payment_number }}</td>
+                                    <td>{{ $payment->scrapper->business_name ?: $payment->scrapper->name }}</td>
+                                    <td class="text-break">{{ ucfirst($payment->method) }} {{ $payment->reference_no }}</td>
+                                    @foreach(['scrapper_receipt', 'scrapper_payment'] as $type)
+                                        <td class="text-end">{{ $payment->payment_type === $type ? number_format($payment->amount, 2) : '-' }}</td>
+                                    @endforeach
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        @endif
+
         {{-- SECTION 4: DAILY EXPENSES --}}
         @if($access['expenses'])
             <div class="card-clean p-3 mb-4">
@@ -759,6 +785,8 @@
                             $tenderLabels = [
                                 'guest_sales' => 'Guest sale receipts',
                                 'customer_receipts' => 'Customer receipts (including recoveries and claim charges)',
+                                'scrapper_receipts' => 'Receipts from scrappers',
+                                'scrapper_payments' => 'Payments to scrappers',
                                 'supplier_refunds' => 'Supplier receipts and refunds',
                                 'scrap_sales' => 'Scrap sales',
                                 'company_payments' => 'Company payments',

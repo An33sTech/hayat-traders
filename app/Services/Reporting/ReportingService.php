@@ -49,6 +49,16 @@ class ReportingService
             ->whereBetween('payment_date', $dates)
             : null;
 
+        $scrapperPayments = ($access['scrapperPayments'] ?? false)
+            ? Payment::where('status', 'posted')
+                ->where('payment_date', '>=', $from->toDateString())
+                ->where('payment_date', '<', $to->addDay()->toDateString())
+                ->whereIn('payment_type', ['scrapper_receipt', 'scrapper_payment'])
+                ->selectRaw('payment_type, method, SUM(amount) as total')
+                ->groupBy('payment_type', 'method')->get()
+                ->keyBy(fn ($row) => $row->payment_type.'_'.$row->method)
+            : collect();
+
         $supplierRefunds = $access['supplierPayments'] ?? false
             ? Payment::query()
             ->where('payment_type', 'supplier_receivable_settlement')
@@ -119,17 +129,20 @@ class ReportingService
             'guest_sales' => $sumGuestSales($guestSales, 'cash'),
             'customer_receipts' => $sumPayment($customerReceipts, 'cash'),
             'supplier_refunds' => $sumPayment($supplierRefunds, 'cash'),
+            'scrapper_receipts' => (float) ($scrapperPayments->get('scrapper_receipt_cash')?->total ?? 0),
             'scrap_sales' => $sumScrap($scrapTransactions, 'sale', 'cash'),
         ];
         $bankIn = [
             'guest_sales' => $sumGuestSales($guestSales, 'bank'),
             'customer_receipts' => $sumPayment($customerReceipts, 'bank'),
             'supplier_refunds' => $sumPayment($supplierRefunds, 'bank'),
+            'scrapper_receipts' => (float) ($scrapperPayments->get('scrapper_receipt_bank')?->total ?? 0),
             'scrap_sales' => $sumScrap($scrapTransactions, 'sale', 'bank'),
         ];
         $cashOut = [
             'company_payments' => $sumPayment($companyPayments, 'cash'),
             'supplier_payments' => $sumPayment($supplierPayments, 'cash'),
+            'scrapper_payments' => (float) ($scrapperPayments->get('scrapper_payment_cash')?->total ?? 0),
             'general_purchases' => $sumPayment($generalPurchasePayments, 'cash'),
             'customer_refunds' => $sumPayment($customerRefunds, 'cash'),
             'guest_returns' => $sumGuestReturns($guestReturns, 'cash'),
@@ -139,6 +152,7 @@ class ReportingService
         $bankOut = [
             'company_payments' => $sumPayment($companyPayments, 'bank'),
             'supplier_payments' => $sumPayment($supplierPayments, 'bank'),
+            'scrapper_payments' => (float) ($scrapperPayments->get('scrapper_payment_bank')?->total ?? 0),
             'general_purchases' => $sumPayment($generalPurchasePayments, 'bank'),
             'customer_refunds' => $sumPayment($customerRefunds, 'bank'),
             'guest_returns' => $sumGuestReturns($guestReturns, 'bank'),

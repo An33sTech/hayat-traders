@@ -49,12 +49,7 @@ class CustomerReceiptService
                     ]);
                 }
             } else {
-                $currentReceivable = max(0, $this->customerLedgerService->currentBalance($customer));
-                if ($amount > $currentReceivable + 0.001) {
-                    throw ValidationException::withMessages([
-                        'amount' => 'Receipt exceeds the current customer receivable (Rs. '.number_format($currentReceivable, 0).').',
-                    ]);
-                }
+                AdvanceConfirmation::check($data, (float) $customer->current_balance_cached);
             }
 
             $payment = Payment::create([

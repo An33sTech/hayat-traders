@@ -37,6 +37,7 @@ class DashboardController extends Controller
             'expenses' => $user->hasPermission('expenses.view'),
             'customerPayments' => $user->hasPermission('payments.view') && $user->hasPermission('customers.view'),
             'companyPayments' => $user->hasPermission('payments.view') && $user->hasPermission('companies.view'),
+            'scrapperPayments' => $user->hasPermission('payments.view') && $user->hasPermission('scrappers.view'),
             'supplierPayments' => $user->hasPermission('payments.view') && $user->hasPermission('suppliers.view'),
             'reports' => $user->hasPermission('reports.view'),
             'dailyReport' => $user->hasPermission('reports.daily'),

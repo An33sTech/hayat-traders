@@ -23,7 +23,7 @@
             default => $purchase->payment_status,
         };
     @endphp
-    <x-record-header :title="$purchase->purchase_number" :back-url="route('purchases.index')" back-label="Back to Battery Purchases">
+    <x-record-header :title="$purchase->purchase_number" :back-url="route('purchases.index', ['source' => $purchase->source === 'supplier' ? 'supplier' : 'company'])" back-label="Back to Battery Purchases">
         <x-slot:status><x-status-badge :status="$purchaseStatus" /></x-slot:status>
         <x-slot:subtitle>{{ $purchase->counterparty?->name }} &middot; {{ $purchase->purchase_date?->format('d F Y') }}</x-slot:subtitle>
         <x-slot:actions>

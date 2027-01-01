@@ -1,74 +1,44 @@
 # Hayat Traders
 
-Hayat Traders is a Laravel application for running a battery sales and service business. It tracks batteries by unit, scrap by weight, and money through cash, bank, and party ledgers. Staff can follow a transaction from the original invoice through payment, return, or warranty replacement.
+**Battery sales, stock, scrap trading, warranty claims, and accounts in one Laravel application.**
 
-## Features
+Hayat Traders records what moves through a battery shop in three different ways. Battery inventory counts units, scrap inventory weighs material in kilograms, and the accounts record amounts in rupees. A single sales invoice can affect all three.
 
-| Area | What you can do |
-| --- | --- |
-| Sales | Invoice registered customers, walk-in buyers, and suppliers. Record battery models, quantities, serial numbers, vehicle numbers, discounts, trade-ins, and partial payments. |
-| Purchases | Record battery and general purchases, company invoices, payments, and purchase returns. |
-| Inventory | Track battery stock movements, maintain price lists, and record scrap purchases, sales, exchanges, and adjustments in kilograms. |
-| Warranty | Find the original sale or enter a purchase date manually. Track defective batteries, replacements, company dispatches, settlements, and rejections. |
-| Accounts | Manage customer, supplier, company, and scrapper ledgers. Print statements, settle balances, record expenses, and track company incentives. |
-| Reports | Review daily closing, profit and loss, sales, purchases, stock, accounts, scrap, and company incentives. |
-| Administration | Manage users, roles, permissions, business details, invoice branding, and audit activity. |
+[Run locally](#run-locally) · [Set up the shop](#set-up-the-shop) · [Find a screen](#find-a-screen) · [Check a day's figures](#check-a-days-figures) · [Maintain the application](#maintain-the-application)
 
-### How a battery exchange appears in Daily Closing
+## Run locally
 
-For a **Rs. 34,500** battery sale, a customer hands over **20 kg** of scrap at **Rs. 300/kg** and pays the rest in cash.
+### Prerequisites
 
-| Invoice total | Scrap credit | Cash received | Balance due |
-| ---: | ---: | ---: | ---: |
-| Rs. 34,500 | Rs. 6,000 | Rs. 28,500 | Rs. 0 |
+- PHP 8.4.1 or later in the 8.x series with `pdo_mysql` and Composer 2. The root package allows PHP 8.3, but the locked dependencies require at least 8.4.1.
+- A running MySQL or MariaDB server.
+- Node.js 22.12 or later and npm for the Vite build.
 
-The invoice shows the scrap weight, rate, and credit. Scrap stock increases by 20 kg, and the cash drawer increases by Rs. 28,500. When a supplier buys a battery, any amount left on account goes to the same supplier ledger used for purchases and scrap transactions.
+The backend uses Laravel 13 and Fortify. The interface uses Blade templates, Bootstrap 5, Bootstrap Icons, and jQuery. See [composer.json](composer.json) and [package.json](package.json) for the dependency lists.
 
-### Customer and supplier statements
+### First installation
 
-Open **Business Parties** and select a customer or supplier to review recent invoices and print a statement. Both statements use the same debit and credit columns. A **Dr** balance means the party owes Hayat Traders money. A **Cr** balance means Hayat Traders owes the party money.
-
-Printed statements group payments with their linked invoice when both have the same date. Later payments appear on their own dates. In the exchange above, the statement shows a debit of Rs. 34,500 and a credit of Rs. 34,500, split between the cash receipt and the scrap credit. The sale leaves the previous account balance unchanged.
-
-### Scrap stock and value
-
-**Scrap Management** shows the weight and value of scrap on hand. Enter the weight and rate per kilogram when adding stock through an adjustment. When removing stock, leave the rate blank to use average cost or enter a rate to specify the value removed. Use average cost when removing all remaining stock.
-
-## Technology and requirements
-
-- **Backend** — PHP 8.4.1 or newer in the 8.x series for the [locked dependencies](composer.lock), Composer 2, Laravel 13, and Laravel Fortify
-- **Database** — MySQL or MariaDB with the PHP `pdo_mysql` extension
-- **Frontend** — Blade, Bootstrap 5, Bootstrap Icons, jQuery, and Vite 8
-- **Build tools** — Node.js 22.12 or newer and npm
-
-## Local setup
-
-Run the commands from the project root after cloning or downloading the repository. On XAMPP, start MySQL and make sure the terminal uses a compatible PHP version. Check it with `php -v`.
-
-### 1. Install dependencies
+Run the following commands from the directory containing `artisan`. If you use XAMPP, start MySQL and check that `php -v` reports the expected version in your terminal.
 
 ```sh
 composer install
+composer check-platform-reqs
 npm ci
 ```
 
-### 2. Create the database
-
-Use phpMyAdmin or run the following in a MySQL or MariaDB client. The application needs an empty database and a user with permission to run migrations.
+Create a database in phpMyAdmin or run this statement in a MySQL client.
 
 ```sql
 CREATE DATABASE hayat_traders CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-### 3. Configure the application
-
-For a fresh installation, create a file named `.env` in the project root using the template below. The repository currently has no `.env.example`. Replace the database credentials and owner details with your own values before seeding.
+Create a file named `.env` beside `artisan`. This checkout does not include an `.env.example`. Use the following local configuration and replace the database credentials and owner details before you run the seeder. Keep the file out of version control.
 
 ```dotenv
 APP_NAME="Hayat Traders"
 APP_ENV=local
-APP_KEY=
 APP_DEBUG=true
+APP_KEY=
 APP_URL=http://127.0.0.1:8000
 APP_TIMEZONE=Asia/Karachi
 
@@ -79,20 +49,18 @@ DB_DATABASE=hayat_traders
 DB_USERNAME=your_database_user
 DB_PASSWORD="your_database_password"
 
-SESSION_DRIVER=file
 CACHE_STORE=file
+SESSION_DRIVER=database
 QUEUE_CONNECTION=sync
 MAIL_MAILER=log
 
-OWNER_NAME="Business Owner"
 OWNER_USERNAME=owner
+OWNER_NAME="Shop Owner"
 OWNER_EMAIL=owner@example.com
-OWNER_PASSWORD="replace-with-a-unique-password"
+OWNER_PASSWORD="replace-with-a-private-password"
 ```
 
-Keep `.env` private. The project's [Git ignore rules](.gitignore) exclude it from version control.
-
-### 4. Initialize and run
+Generate the application key once for this new installation, create the tables and initial accounts, then start the application.
 
 ```sh
 php artisan key:generate
@@ -101,57 +69,134 @@ npm run build
 php artisan serve
 ```
 
-Open [the login page](http://127.0.0.1:8000/login). Sign in with the configured owner username or email and password. The application prompts the owner to change the password on first login.
+Open [the local sign-in page](http://127.0.0.1:8000/login). Sign in with the owner username or email and the password you set above. A newly seeded owner must change that password at first sign-in.
 
-The [database seeder](database/seeders/DatabaseSeeder.php) creates the owner account and five roles — Owner, Manager, Sales Operator, Stock Operator, and Accounts. Rerunning the seeder leaves an existing owner's password in place.
+> **Existing installation?** Preserve the original `.env` and `APP_KEY`. Follow the [update steps](#update-an-existing-installation) instead of repeating first installation.
 
-### 5. Set up the business
+## Set up the shop
 
-1. Open **Administration → Business Settings** to configure the business details and printed invoice branding.
-2. Add companies, customers, suppliers, and scrappers under **Business Parties**. Add models under **Battery Inventory → Battery Models**.
-3. Enter opening balances and stock before recording the first day's transactions.
-4. Use **Administration → Users** and **Roles & Permissions** to assign staff permissions.
+1. **Configure printed documents.** Open **Administration → Business Settings** and enter the shop details and branding.
+2. **Create trading accounts.** Add customers, suppliers, companies, and scrappers. Enter each opening balance and check who owes whom before posting transactions.
+3. **Enter battery stock.** Add battery models and price lists under **Battery Inventory**. Record opening quantities before the first stock movement for each model. Once a model has stock history, use a stock adjustment for corrections.
+4. **Enter scrap on hand.** Use **Scrap Management → Scrap Adjustment** to add the opening weight and its rate per kilogram. Check both the weight and value on **Scrap Stock**.
+5. **Assign staff access.** The [role seeder](database/seeders/RolePermissionSeeder.php) defines Owner, Manager, Sales Operator, Stock Operator, and Accounts. Review permissions before assigning roles. The sidebar only shows destinations available to the signed-in user.
 
-For a disposable demo database, optionally load sample companies, products, and trading partners after the initial setup. The [master data seeder](database/seeders/MasterDataSeeder.php) can update matching records and opening balances.
+For a disposable demonstration database, inspect [MasterDataSeeder.php](database/seeders/MasterDataSeeder.php) before running `php artisan db:seed --class=MasterDataSeeder`. It can update existing records. The normal installation does not load this sample data.
 
-```sh
-php artisan db:seed --class=MasterDataSeeder
+## Find a screen
+
+The five shortcuts available to the owner are **Dashboard**, **New Sales Invoice**, **Sales Invoices**, **Daily Closing**, and **Business Reports**. The remaining screens are grouped by task.
+
+| Menu | Available tasks |
+| --- | --- |
+| Customer Management | Maintain customers, collect payments, issue credit refunds, and open customer statements. |
+| Supplier Management | Record battery and general purchases, pay suppliers, and receive money owed by suppliers. |
+| Company Management | Receive batteries, post company invoices, pay companies, and manage incentive policies and credits. |
+| Battery Inventory | Check stock by model, review movements in the stock ledger, and maintain models and price lists. |
+| Scrap Management | Buy, sell, or adjust scrap, check its value, and manage scrappers and their payments. |
+| Warranty Claims | Register claims, review defective stock, issue replacements, and prepare company dispatches. |
+| Accounts & Expenses | Enter shop expenses and post account adjustments. |
+| Administration | Manage users, permissions, the activity log, and business settings. |
+
+### Buying batteries from a supplier or company
+
+Both **Battery Purchases** links open the same register. The selected menu controls the initial filter and the source on the new purchase form.
+
+| Purchase source | What to record |
+| --- | --- |
+| Supplier | Record the purchase against the supplier. The purchase posts to the supplier ledger. |
+| Company | Receive stock first. When the bill arrives, open **Company Invoices** and select the eligible stock receipt. |
+
+The company filter includes historical company purchase bills. Choose **All Sources** to search the combined register. Start a purchase return from the original purchase so it stays linked to the stock movement.
+
+### Selling batteries and handling claims
+
+A sales invoice can belong to a registered customer, a supplier buying from the shop, or a walk-in buyer. Record the model, quantity, serial codes, vehicle number, and any trade-in. Walk-in sales settle the full amount remaining after scrap by cash or bank. Registered buyers can leave an outstanding balance.
+
+Open the original invoice to print it or start a return. For a warranty claim, select the original invoice line and the defective unit's recorded serial when available. If the original sale is unavailable, enter the purchase date manually. The claims register tracks the defective unit and its replacement through dispatch and settlement.
+
+## Check a day's figures
+
+### Reconcile a battery exchange
+
+Suppose the only transaction today is the sale of one battery for **Rs. 34,500**. The buyer gives the shop **20 kg of scrap at Rs. 300/kg** and pays the remainder in cash.
+
+| Where to check | Expected result |
+| --- | --- |
+| Sales invoice | Rs. 34,500 sale, Rs. 6,000 scrap credit, Rs. 28,500 cash, and Rs. 0 due |
+| Battery stock | One fewer unit of the sold model |
+| Scrap stock | 20 kg added with a value of Rs. 6,000 |
+| Customer statement | Rs. 34,500 debit and Rs. 34,500 combined credit, leaving the previous balance unchanged |
+| Daily Closing | Cash increases by Rs. 28,500 and bank movement is zero |
+
+The scrap entered on the invoice already increases scrap inventory. Recording a separate purchase for the same trade-in would count it twice.
+
+**Daily Closing** shows the selected day's receipts, payments, expenses, claims, and profit or loss. With access to all cash and bank activity, enter both opening balances to calculate closing amounts. The report adds each account's net movement to its opening balance. These inputs apply only to that report.
+
+For a longer period, open **Business Reports** and choose sales, purchases, stock, accounts, scrap, or company incentives.
+
+### Reconcile an advance
+
+If a customer owes Rs. 42,500 and pays Rs. 50,000, choose **Customer Payments** and leave the allocation on the general account. Confirm the Rs. 7,500 advance. The full Rs. 50,000 enters cash or bank, and the statement ends at Rs. 7,500 Cr.
+
+- General supplier payments also support advances. A payment allocated to a specific invoice or purchase cannot exceed that document's balance.
+- Account credit offsets later trading activity. Individual documents retain their own payment allocations.
+- On customer, supplier, and scrapper statements, **Dr** means the party owes the shop money. **Cr** means the shop owes the party money.
+- For scrappers, use **Receive from Scrapper** or **Pay Scrapper** for money exchanged separately from a scrap sale or purchase. These payments leave stock unchanged. Voiding a payment requires a reason, posts a reversal, and removes the voided amount from Daily Closing.
+
+## Maintain the application
+
+### Sign-in and email
+
+The [owner seeder](database/seeders/DatabaseSeeder.php) looks up the owner by username. Changing `OWNER_PASSWORD` and seeding again will not reset an existing owner's password. Rerunning the role seeder can replace customized permission assignments.
+
+**Forgot Password?** sends an active user a single-use link valid for 30 minutes. The link uses `APP_URL`. A password reset invalidates remembered sign-ins and database sessions. Two-factor authentication remains enabled. An administrator can reset passwords for staff without a registered email.
+
+For local development, `MAIL_MAILER=log` writes messages to the application log. Treat logs containing reset links as private. To test with Mailtrap Sandbox, replace that setting with the following values and supply your sandbox credentials.
+
+```dotenv
+MAIL_MAILER=smtp
+MAIL_SCHEME=smtp
+MAIL_HOST=sandbox.smtp.mailtrap.io
+MAIL_PORT=2525
+MAIL_USERNAME=your_sandbox_username
+MAIL_PASSWORD="your_sandbox_password"
+MAIL_FROM_ADDRESS=accounts@example.com
+MAIL_FROM_NAME="Hayat Traders"
 ```
 
-## Updating an existing installation
+Run `php artisan config:clear` after editing the configuration. Check the sandbox inbox for test messages. For production, configure a delivery mailer and a verified sender. The recovery controller skips the log and array mailers in production.
 
-Back up the database and keep the existing `.env` and application key. After pulling this update, run the following from the project root. The migration adds a flag that distinguishes manual scrap removal rates from average cost.
+### Update an existing installation
+
+Back up the database, configuration, and uploaded branding. After updating the code, install the locked dependencies, apply pending migrations, and rebuild the frontend.
 
 ```sh
+composer install
+npm ci
 php artisan migrate
+php artisan migrate:status
 npm run build
 ```
 
-## Development
+On a hosted installation, serve the application from `public/`. Set `APP_ENV=production`, `APP_DEBUG=false`, and `APP_URL` to the public HTTPS address. The web server needs write access to `storage/`, `bootstrap/cache/`, and the custom logo directory `public/uploads/branding/`.
 
-For live frontend updates, run `npm run dev` in a second terminal alongside `php artisan serve`. Use `npm run build` to generate static assets in `public/build`.
+### Development and verification
 
-| Command | Purpose |
+| Command | Use |
 | --- | --- |
-| `php artisan migrate` | Apply pending database migrations after pulling changes. |
-| `php artisan migrate:status` | Check which migrations have run. |
-| `php artisan route:list` | Inspect application routes and controllers. |
-| `php artisan test` | Run the PHPUnit suite. |
+| `npm run dev` | Run Vite alongside the PHP server while editing styles or JavaScript. |
+| `php artisan route:list` | Inspect registered pages, actions, and route names. |
+| `php artisan test` | Run the tests in [tests](tests). The [PHPUnit configuration](phpunit.xml) targets a separate MySQL database named `hayat_test`. |
 
-The [PHPUnit configuration](phpunit.xml) targets a separate MySQL database named `hayat_test`. Create it and check the test connection settings before running database tests.
+The current tests include a guest login redirect check and a starter unit test. Use a separate test database to exercise the exchange and advance examples above when changing transaction logic.
 
-## Project layout
+### Code map
 
-| Path | Contents |
+| If you are changing… | Start here |
 | --- | --- |
-| [app/Services](app/Services) | Sales, stock movements, claims, ledger postings, reversals, and reporting logic |
-| [app/Http/Controllers](app/Http/Controllers) | Request handling for business workflows and administration |
-| [app/Models](app/Models) | Eloquent models and relationships |
-| [resources/views](resources/views) | Blade screens, invoices, statements, and print layouts |
-| [resources/js](resources/js) and [resources/css](resources/css) | Frontend behavior and styles |
-| [database/migrations](database/migrations) and [database/seeders](database/seeders) | Schema changes, roles, permissions, and initial data |
-| [routes/web.php](routes/web.php) | Web routes and access controls |
-
-## Hosting notes
-
-Point the web server's document root to `public/`. Set `APP_ENV=production`, `APP_DEBUG=false`, and `APP_URL` to the deployed URL. Keep the application key stable across deployments. The web server needs write access to `storage/` and `bootstrap/cache/`, plus `public/uploads/branding/` for custom logos.
+| Navigation or access | [Sidebar](resources/views/layouts/sidebar.blade.php), [web routes](routes/web.php), [role permissions](database/seeders/RolePermissionSeeder.php) |
+| Invoicing and stock | [Sales](app/Services/SalesService.php), [purchases](app/Services/PurchaseService.php), [company invoices](app/Services/CompanyInvoiceService.php), [stock movements](app/Services/StockService.php) |
+| Payments and balances | [Financial operations](app/Services/FinancialOperation.php), [advance confirmation](app/Services/AdvanceConfirmation.php), [account statements](app/Services/AccountStatement.php) |
+| Scrap and warranty | [Scrap valuation](app/Services/ScrapService.php), [scrapper payments](app/Services/ScrapperPaymentService.php), [claims](app/Services/ClaimService.php) |
+| Closing and printing | [Report controller](app/Http/Controllers/Report/ReportController.php), [cash and bank totals](app/Services/Reporting/ReportingService.php), [print limits](app/Services/PrintLimits.php) |

@@ -7,7 +7,7 @@
             'search' => 'Search',
             'company_id' => ['Company', $selectedCompany?->name ?? 'Company #' . request()->integer('company_id')],
             'supplier_id' => ['Supplier', $selectedSupplier?->business_name ?: $selectedSupplier?->name ?: 'Supplier #' . request()->integer('supplier_id')],
-            'source' => ['Source', ['supplier' => 'Supplier', 'company_receipt' => 'Company Stock Receipt', 'legacy_company' => 'Company Purchase Bill']],
+            'source' => ['Source', ['supplier' => 'Supplier', 'company' => 'Company (all)', 'company_receipt' => 'Company Stock Receipt', 'legacy_company' => 'Company Purchase Bill']],
             'billing' => ['Receipt billing', ['unbilled' => 'Unbilled Receipts']],
             'payment_status' => ['Payment status', ['paid' => 'Paid', 'partial' => 'Partial', 'unpaid' => 'Unpaid']],
             'status' => ['Status', ['active' => 'Active', 'cancelled' => 'Cancelled']],
@@ -19,7 +19,7 @@
     <x-record-header title="Battery Purchases">
         <x-slot:actions>
             @if (auth()->user()->hasPermission('purchases.create'))
-                <a href="{{ route('purchases.create') }}" class="btn btn-primary">
+                <a href="{{ route('purchases.create', ['source' => request('source')]) }}" class="btn btn-primary">
                     <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>New Battery Purchase
                 </a>
             @endif
@@ -52,7 +52,7 @@
                     <label class="form-label filter-label" for="filter_source">Source</label>
                     <select class="form-select" id="filter_source" name="source">
                         <option value="">All Sources</option>
-                        @foreach (['supplier' => 'Supplier', 'company_receipt' => 'Company Stock Receipt', 'legacy_company' => 'Company Purchase Bill'] as $value => $label)
+                        @foreach (['supplier' => 'Supplier', 'company' => 'Company (all)', 'company_receipt' => 'Company Stock Receipt', 'legacy_company' => 'Company Purchase Bill'] as $value => $label)
                             <option value="{{ $value }}" @selected(request('source') === $value)>{{ $label }}</option>
                         @endforeach
                     </select>
@@ -198,7 +198,7 @@
                             <tr>
                                 <td colspan="10">
                                     <x-empty-state title="No purchases found" icon="bi-bag-check"
-                                        :action-url="auth()->user()->hasPermission('purchases.create') ? route('purchases.create') : null" action-label="New Battery Purchase" :filtered="(bool) $appliedFilters" :paginator="$purchases" />
+                                        :action-url="auth()->user()->hasPermission('purchases.create') ? route('purchases.create', ['source' => request('source')]) : null" action-label="New Battery Purchase" :filtered="(bool) $appliedFilters" :paginator="$purchases" />
                                 </td>
                             </tr>
                         @endforelse

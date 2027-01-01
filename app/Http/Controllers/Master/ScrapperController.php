@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Master;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Master\StoreScrapperRequest;
 use App\Http\Requests\Master\UpdateScrapperRequest;
+use App\Models\Payment;
 use App\Models\Scrapper;
 use App\Services\AuditLogger;
 use App\Services\ScrapperLedgerService;
@@ -141,7 +142,7 @@ class ScrapperController extends Controller
                 ->orderByDesc('entry_date')
                 ->orderByDesc('id')
                 ->first(['balance_after']);
-            $openingBalance = (float) ($lastBefore?->balance_after ?? 0);
+            $openingBalance = -(float) ($lastBefore?->balance_after ?? 0);
         }
 
         $entries = $scrapper->ledgerEntries()
@@ -150,6 +151,19 @@ class ScrapperController extends Controller
             ->orderBy('entry_date')
             ->orderBy('id')
             ->get();
+
+        // Use the same debit-positive display as customer and supplier statements.
+        $payments = Payment::where('scrapper_id', $scrapper->id)
+            ->whereIn('id', $entries->where('reference_type', Payment::class)->pluck('reference_id'))
+            ->get()->keyBy('id');
+        foreach ($entries as $entry) {
+            $entry->balance_after = -(float) $entry->balance_after;
+            if ($entry->reference_type === Payment::class && ($payment = $payments->get($entry->reference_id))) {
+                $entry->note = $payment->payment_number;
+                $entry->payment_method = $payment->method;
+                $entry->payment_reference = $payment->reference_no;
+            }
+        }
 
         $totalDebits = (float) $entries->sum('debit');
         $totalCredits = (float) $entries->sum('credit');

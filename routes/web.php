@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
+use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\Auth\TwoFactorSecurityController;
 use App\Http\Controllers\Claim\ClaimController;
 use App\Http\Controllers\Claim\ClaimDispatchController;
@@ -23,6 +24,7 @@ use App\Http\Controllers\Payment\CompanyPaymentController;
 use App\Http\Controllers\Payment\CustomerCreditSettlementController;
 use App\Http\Controllers\Payment\CustomerReceiptController;
 use App\Http\Controllers\Payment\PaymentPrintController;
+use App\Http\Controllers\Payment\ScrapperPaymentController;
 use App\Http\Controllers\Payment\SupplierPaymentController;
 use App\Http\Controllers\Payment\SupplierReceivableSettlementController;
 use App\Http\Controllers\PriceList\PriceListController;
@@ -44,6 +46,13 @@ Route::get('/', fn() => auth()->check() ? redirect()->route('dashboard') : redir
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:login')->name('login.store');
+
+    Route::controller(PasswordRecoveryController::class)->middleware('no-store')->group(function () {
+        Route::view('/forgot-password', 'auth.forgot-password')->name('password.request');
+        Route::post('/forgot-password', 'send')->middleware('throttle:5,1,forgot:')->name('password.email');
+        Route::get('/reset-password/{token}', 'edit')->name('password.reset');
+        Route::post('/reset-password', 'reset')->middleware('throttle:10,1,reset:')->name('password.store');
+    });
 
     Route::get('/two-factor-challenge', [TwoFactorAuthenticatedSessionController::class, 'create'])->name('two-factor.login');
     Route::post('/two-factor-challenge', [TwoFactorAuthenticatedSessionController::class, 'store'])->middleware('throttle:two-factor')->name('two-factor.login.store');
@@ -237,6 +246,15 @@ Route::middleware(['auth', 'active', 'password.changed', 'no-store'])->group(fun
         Route::post('/', [CompanyPaymentController::class, 'store'])->middleware(['permission:payments.make', 'permission:companies.view'])->name('store');
         Route::post('/{payment}/void', [CompanyPaymentController::class, 'void'])->middleware(['permission:payments.void', 'permission:companies.view'])->name('void');
     });
+
+    Route::prefix('scrapper-payments')->name('scrapper-payments.')
+        ->middleware(['permission:scrappers.view', 'permission:payments.view'])
+        ->controller(ScrapperPaymentController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{direction}', 'create')->whereIn('direction', ['receive', 'pay'])->name('create');
+            Route::post('/{direction}', 'store')->whereIn('direction', ['receive', 'pay'])->name('store');
+            Route::post('/{payment}/void', 'void')->middleware('permission:payments.void')->name('void');
+        });
 
     Route::prefix('supplier-payments')->name('supplier-payments.')->group(function () {
         Route::get('/', [SupplierPaymentController::class, 'index'])->middleware(['permission:payments.view', 'permission:suppliers.view'])->name('index');

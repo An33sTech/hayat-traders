@@ -4,20 +4,14 @@
 
 @section('content')
     <div class="auth-card">
-        <div class="auth-brand mb-4">
-            <img src="{{ $businessSettings['logo_main_url'] ?? asset('assets/branding/logo-main.png') }}"
-                alt="{{ $businessSettings['business_name'] }}" class="auth-brand-logo">
-            <div class="auth-brand-copy">
-                <h1 class="h4 mb-0 fw-bold">{{ $businessSettings['business_name'] }}</h1>
-                @if (!empty($businessSettings['business_subtitle']))
-                    <div class="text-secondary small">{{ $businessSettings['business_subtitle'] }}</div>
-                @endif
-            </div>
-        </div>
+        @include('auth._brand')
 
         <h2 class="h5 fw-bold mb-1">Sign in to continue</h2>
         <p class="text-secondary mb-4">Use your system username or email and password.</p>
 
+        @if (session('status'))
+            <div class="alert alert-success py-2" role="status">{{ session('status') }}</div>
+        @endif
         @if ($errors->any())
             <div class="alert alert-danger py-2" role="alert">{{ $errors->first() }}</div>
         @endif
@@ -38,6 +32,7 @@
                     <input class="form-check-input" type="checkbox" name="remember" value="1">
                     <span class="form-check-label">Remember me</span>
                 </label>
+                <a href="{{ route('password.request') }}" class="small fw-semibold">Forgot Password?</a>
             </div>
             <button class="btn btn-primary w-100 py-2">Sign In</button>
         </form>

@@ -12,6 +12,9 @@
         </div>
         <div class="d-flex flex-wrap gap-2"><a href="{{ route('scrappers.statement', $scrapper) }}" target="_blank"
                 class="btn btn-outline-secondary"><i class="bi bi-printer me-1"></i>Print Statement</a>
+            @if(auth()->user()->hasPermission('payments.view'))
+                <a href="{{ route('scrapper-payments.index', ['scrapper_id' => $scrapper->id]) }}" class="btn btn-outline-primary">Payments</a>
+            @endif
             @if(auth()->user()->hasPermission('scrap.purchase'))<a
                 href="{{ route('scrap.create', ['type' => 'purchase', 'scrapper_id' => $scrapper->id]) }}"
             class="btn btn-primary"><i class="bi bi-recycle me-1"></i>Purchase Scrap</a>@endif
@@ -69,8 +72,7 @@
     <div class="card-clean">
         <div class="p-3 border-bottom">
             <div class="fw-bold">Scrapper Account History</div>
-            <div class="small text-secondary">This history shows how the amount payable to the scrapper increased or
-                decreased after each transaction.</div>
+            <div class="small text-secondary">Debits reduce what we owe. Credits reduce what the scrapper owes us.</div>
         </div>
         <div class="table-responsive">
             <table class="table table-clean">
@@ -78,8 +80,8 @@
                     <tr>
                         <th>Date</th>
                         <th>Details</th>
-                        <th class="text-end">Balance Reduced</th>
-                        <th class="text-end">Balance Added</th>
+                        <th class="text-end">Debit</th>
+                        <th class="text-end">Credit</th>
                         <th class="text-end">Running Balance</th>
                         <th>User</th>
                     </tr>
